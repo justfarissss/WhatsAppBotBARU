@@ -447,21 +447,33 @@ sudo ./svc.sh install
 sudo ./svc.sh start
 ```
 
-Simpan file `.github/workflows/deploy.yml` (sudah disediakan di repo). Perilakunya:
+Simpan file `.github/workflows/deploy.yml` (sudah disediakan di repo). Workflow punya **2 job**:
 
-| Perubahan | Tindakan workflow |
+1. **Build di GitHub (`ubuntu-latest`)** → image dikirim ke **GHCR** (`ghcr.io/justfarissss/whatsappbotbaru:latest`).
+   - Memakai GitHub Actions cache (`type=gha`), jadi `apt-get install ffmpeg/yt-dlp` **tidak diulang** tiap push.
+   - Build pertama tetap beberapa menit, build berikutnya jauh lebih cepat.
+   - Server **tidak pernah build lagi**, cukup `docker compose pull`.
+2. **Deploy di self-hosted runner** → rsync source + pull image + `docker compose up -d`.
+
+| Perubahan | Tindakan |
 |---|---|
-| Command / `src/services/` | rsync saja → **hot reload otomatis**, bot tidak restart |
-| `index.js`, `src/core/`, `src/app.js`, `src/bot.js`, `src/database/` | rsync + `docker compose restart` |
-| `package.json`, `package-lock.json`, `Dockerfile`, `docker-compose.yml` | rsync + build image + recreate container |
+| Command / `src/services/` | rsync → **hot reload otomatis**, tidak restart, tidak pull image |
+| `index.js`, `src/core/`, `src/app.js`, `src/bot.js`, `src/database/` | rsync + pull image + recreate container |
+| `package.json`, `Dockerfile`, `docker-compose.yml` | build di GitHub + push GHCR + server pull & recreate |
 
-File `.env`, `secrets/`, `auth/`, dan `data/` **tidak pernah** disentuh oleh rsync, jadi kredensial & sesi login aman.
+Sekali saja setelah workflow pertama kali berhasil:
+- Buka **Packages** di profil GitHub → pilih `whatsappbotbaru` → **Package settings → Change visibility → Public**.
+  (Atau buat PAT dengan scope `read:packages` lalu `docker login ghcr.io` di server.)
 
-Setelah runner aktif, cukup `git push origin main` dari laptop → server otomatis sinkron. Cek dari server:
+File `.env`, `secrets/`, `auth/`, dan `data/` **tidak pernah** disentuh rsync, jadi kredensial & sesi login aman.
+
+Setelah runner aktif, cukup `git push origin main` dari laptop. Cek dari server:
 
 ```bash
 docker compose logs --tail=25 km-studio
 ```
+
+Catatan: **jangan** menjalankan `docker builder prune -f` di server lagi — build sekarang ada di GitHub, dan cache server tidak diperlukan.
 
 Atau lihat tab **Actions** di GitHub.
 

@@ -5,31 +5,55 @@ on:
     branches: [main]
   workflow_dispatch:
 
+env:
+  IMAGE: ghcr.io/justfarissss/whatsappbotbaru:latest
+
 jobs:
+  # ============================================================
+  # Job 1: build image di server GitHub (cepat, ada cache lintas run)
+  # ============================================================
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login ke GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build & push image (dengan GitHub Actions cache)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ env.IMAGE }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # ============================================================
+  # Job 2: deploy di server sendiri (tinggal pull, tidak build)
+  # ============================================================
   deploy:
     runs-on: self-hosted
+    needs: build
+    permissions:
+      contents: read
+      packages: read
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
         with:
           fetch-depth: 1
-
-      - name: Deteksi jenis perubahan
-        id: changes
-        uses: dorny/paths-filter@v3
-        with:
-          filters: |
-            deps:
-              - 'package.json'
-              - 'package-lock.json'
-              - 'Dockerfile'
-              - 'docker-compose.yml'
-            core:
-              - 'index.js'
-              - 'src/app.js'
-              - 'src/bot.js'
-              - 'src/core/**'
-              - 'src/database/**'
 
       - name: Sync source ke folder aplikasi
         run: |
@@ -43,28 +67,17 @@ jobs:
             --exclude='.git' \
             ./ /home/justfarissss/apps/WhatsAppBotBARU/
 
-      - name: Build ulang image jika dependency berubah
-        if: steps.changes.outputs.deps == 'true'
-        working-directory: /home/justfarissss/apps/WhatsAppBotBARU
-        run: docker compose build
+      - name: Login ke GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Recreate container jika dependency berubah
-        if: steps.changes.outputs.deps == 'true'
-        working-directory: /home/justfarissss/apps/WhatsAppBotBARU
-        run: docker compose up -d --force-recreate
-
-      - name: Restart cepat jika core berubah
-        if: steps.changes.outputs.deps != 'true' && steps.changes.outputs.core == 'true'
-        working-directory: /home/justfarissss/apps/WhatsAppBotBARU
-        run: docker compose restart
-
-      - name: Pastikan container aktif
-        if: steps.changes.outputs.deps != 'true' && steps.changes.outputs.core != 'true'
-        working-directory: /home/justfarissss/apps/WhatsAppBotBARU
-        run: docker compose up -d
-
-      - name: Tampilkan status & log
+      - name: Pull image terbaru & jalankan
         working-directory: /home/justfarissss/apps/WhatsAppBotBARU
         run: |
+          docker compose pull km-studio
+          docker compose up -d
           docker compose ps
           docker compose logs --tail=25 km-studio
