@@ -3,16 +3,24 @@ import { cryptoRoll, pickOne, pickWeighted } from '../utils/random.js';
 // Semua game memakai uang (taruhan). Payout = taruhan × multiplier.
 // multiplier 0 = kalah, 1 = uang kembali (seri), >1 = menang.
 export const MIN_BET = 100;
+export const MAX_BET = 250000;
 
 // Rate slot: total 1000 => weight 1 = 0,1%.
 export const SLOT_TABLE = [
-  { id: 'lose', weight: 620, title: '😢 Tidak ada yang cocok', multiplier: 0 },
-  { id: 'small', weight: 250, title: '✨ 2 simbol cocok', multiplier: 1.2 },
-  { id: 'medium', weight: 90, title: '🔥 3 simbol cocok', multiplier: 2.5 },
-  { id: 'big', weight: 35, title: '💎 BIG WIN', multiplier: 8 },
-  { id: 'bonus', weight: 4, title: '🍀 Bonus token', multiplier: 1, tokens: 5, tokenLabel: 'Token' },
+  { id: 'lose', weight: 500, title: '😢 Tidak ada yang cocok', multiplier: 0 },
+  { id: 'small', weight: 309, title: '✨ 2 simbol cocok', multiplier: 1.2 },
+  { id: 'medium', weight: 130, title: '🔥 3 simbol cocok', multiplier: 2.5 },
+  { id: 'big', weight: 45, title: '💎 BIG WIN', multiplier: 8 },
+  { id: 'bonus', weight: 15, title: '🍀 Bonus token', multiplier: 1, tokens: 5, tokenLabel: 'Token' },
   { id: 'jackpot', weight: 1, title: '🏆 JACKPOT!!!', multiplier: 20, tokens: 50, tokenLabel: 'Token Riset', achievement: 'hoki' }
 ];
+
+// Dipakai pity saat slot harus memberi kemenangan.
+export function forceSlotOutcome(level = 1) {
+  const id = level >= 2 ? 'medium' : 'small';
+  const outcome = SLOT_TABLE.find((entry) => entry.id === id);
+  return { outcome, reels: buildReels(id, cryptoRoll) };
+}
 
 export const MULTIPLIERS = {
   coinflip: 2,          // 50% menang

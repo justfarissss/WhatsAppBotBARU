@@ -1,6 +1,7 @@
 import { UserError } from '../../src/core/errors.js';
 import { betReport, parseBet, withBet } from '../../src/services/bet.js';
 import { playSuit, SUIT_CHOICES } from '../../src/services/games.js';
+import { applyPity, withChoice } from '../../src/services/pity.js';
 import { formatNumber, formatWallet } from '../../src/utils/format.js';
 
 const VERDICT = {
@@ -25,14 +26,17 @@ export default {
     const bet = parseBet(ctx, ctx.args[0]);
 
     await withBet(ctx, bet, async () => {
-      const result = playSuit(choice);
+      const result = applyPity(ctx, 'suit', withChoice(playSuit(choice), { choice }));
       const won = ctx.economy.payout(ctx.user, bet, result.multiplier);
 
       await ctx.reply(
         `✊✋✌️ *SUIT*\n` +
         `Kamu: ${choice}\n` +
         `Bot: ${result.botChoice}\n` +
-        `${VERDICT[result.result]()}\n\n` +
+        `${VERDICT[result.result]()}\n` +
+        (result.pityForced ? '🍀 Pity aktif! Kemenangan dijamin.\n' : '') +
+        (result.pityLosses ? `📉 Kalah beruntun: ${result.pityLosses}\n` : '') +
+        `\n` +
         betReport(ctx, bet, { won, multiplier: result.multiplier, win: result.win }).join('\n') +
         `\n\n` +
         formatWallet(ctx.user)

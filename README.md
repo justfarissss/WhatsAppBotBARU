@@ -122,6 +122,9 @@ Setelah tersambung, coba di chat pribadi bot:
 | `YTDLP_PATH` | `yt-dlp` | Path yt-dlp jika tidak ada di PATH |
 | `YTDLP_ARGS` | `--js-runtimes node` | Argumen tambahan yt-dlp |
 | `MAX_MP4_SECONDS` | `600` | Batas durasi download MP4 (detik) |
+| `SOUND_STICKER_SECONDS` | `60` | Durasi maksimal audio sticker (maks 60 detik) |
+| `SOUND_STICKER_ANIMATED_SECONDS` | `10` | Durasi audio untuk sticker animasi |
+| `STICKER_FPS` | `30` | FPS sticker animasi/GIF (maks 30) |
 | `STICKER_PACK` | `KM Studio` | Nama pack di metadata sticker |
 | `STICKER_AUTHOR` | `KM Studio Bot` | Publisher di metadata sticker |
 | `START_TOKENS` | `50` | Token saat daftar |
@@ -131,6 +134,9 @@ Setelah tersambung, coba di chat pribadi bot:
 | `TOKEN_PRICE` | `1000` | Kurs tukar: sekian uang = 1 token |
 | `GLOBAL_COMMAND_COOLDOWN_MS` | `5000` | Jeda minimal antar command publik (owner bebas) |
 | `SLOT_SPIN_DELAY_MS` | `1000` | Jeda animasi reel slot (ms) |
+| `PITY_SOFT_START` | `2` | Mulai pity setelah sekian kali kalah beruntun |
+| `PITY_HARD_AT` | `8` | Kemenangan dijamin saat kalah beruntun ke-(8-1) |
+| `PITY_BONUS_PER_STEP` | `0.12` | Tambah peluang menang per level pity (0.12 = 12%) |
 | `LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error` |
 | `BAILEYS_LOG_LEVEL` | `silent` | Log internal Baileys |
 
@@ -242,6 +248,8 @@ Prefix default `.`. Angka "Cooldown" adalah jeda per user untuk command tersebut
 - **Uang dipakai untuk taruhan (bet)**. Setiap game wajib menyertakan jumlah uang (atau `all`). Minimal bet 100 uang. Uang dipotong **dulu** sebelum game berjalan; kalau menang dikembalikan `taruhan × kelipatan`, kalau kalah hangus. Contoh: taruh 5.000 dan menang di coinflip (×2) → dapat 10.000.
 - **Seri** (suit/blackjack) mengembalikan taruhan (multiplier 1).
 - **Kalah = kalah**: taruhan dan token tidak kembali, tidak ada uang yang didapat.
+- **Batas bet**: minimal 100, **maksimal 250.000 uang per game**. `.mp4`/game dengan `all` otomatis dibatasi 250rb, tidak all-in seluruh saldo.
+- **Pity gacha**: tiap kalah beruntun menaikkan peluang menang (+12% per level setelah 2 kalah). Setelah 7 kalah beruntun, kemenangan berikutnya **dijamin** (hard pity). Counter pity tersimpan per user per game dan mereset saat menang.
 - **XP & spam**: XP hanya dari chat grup. DM **tidak pernah** dapat XP. User yang mengirim lebih dari 4 pesan dalam 10 detik dianggap spam dan **tidak mendapat XP sama sekali**.
 - **Daily 24 jam sejak klaim**: masa tunggu dihitung dari timestamp absolut saat user claim (bukan reset tengah malam). Server mati 2 jam tidak menambah masa tunggu karena `Date.now()` tetap berjalan; tidak ada akumulasi atau "kelebihan waktu". Berlaku juga untuk owner/god.
 - **Anti-spam balasan**: kalau command masih cooldown, bot mengirim satu pesan penjelasan saja; spam lanjutan dibalas diam supaya aman untuk akun WhatsApp.
@@ -383,10 +391,12 @@ Kapan data disimpan: otomatis setiap `DB_FLUSH_INTERVAL_MS` (hanya user yang ber
 
 ## 8. Sticker suara
 
+Semua command sticker (`.sticker`, `.stickergif`, `.stickercrop`, `.toimg`, `.stickeraudio`) akan **mengirim pesan "sedang diproses" dulu** sebelum mengerjakan file, supaya user tidak mengira bot diam. Sticker animasi/GIF/suara memakai **30 FPS** secara default; kalau hasilnya kebesaran, bot otomatis menurunkan FPS secara bertahap sampai ukurannya aman.
+
 Cara pakai:
 
-- **Video + caption `.saudio`**: bot memakai suara dari video (maks. 5 detik).
-- **Gambar/video + caption `.saudio`, sambil membalas sebuah audio/voice note**: bot memakai audio yang dibalas (maks. 10 detik untuk gambar, 5 detik untuk video).
+- **Video + caption `.saudio`**: bot memakai suara dari video (maks. 10 detik).
+- **Gambar/video + caption `.saudio`, sambil membalas sebuah audio/voice note**: bot memakai audio yang dibalas (maks. **60 detik** untuk gambar, 10 detik untuk video).
 - **Balas gambar/sticker dengan `.saudio`**: bot meminta audio dalam 60 detik. Kirim audio atau voice note, dan token dikembalikan jika waktu habis.
 
 Catatan teknis (penting):
@@ -394,6 +404,10 @@ Catatan teknis (penting):
 - Baileys `7.0.0-rc14` (versi yang dipakai, sudah di-pin di `package.json`) belum mengenali field sticker suara (field 134). Karena itu `src/services/soundSticker.js` menyusun field tersebut sendiri dan menyisipkannya saat encode. Hook hanya aktif untuk sticker yang sedang dikirim, sehingga pesan lain tidak terpengaruh.
 - Cara ini mengikuti laporan komunitas di [Baileys #2932](https://github.com/WhiskeySockets/Baileys/issues/2932). Struktur protobuf-nya sudah diuji otomatis (`npm test`), tetapi **belum bisa dipastikan tampil di HP dari lingkungan ini**. Uji dulu dengan akun penerima yang sudah mendapat fitur sticker suara.
 - Jika Baileys diperbarui, periksa ulang `soundSticker.js` sebelum upgrade.
+
+**Kenapa sebagian sticker suara tidak berbunyi?** Penyebab paling umum bukan file bot, melainkan **penerima belum mendapat fitur sound sticker** (masih rollout bertahap WhatsApp) atau membukanya di **WhatsApp Web/desktop** yang tidak memutar audio sticker. Coba di HP Android/iOS yang sudah punya fitur tersebut.
+
+Kondisi sisi bot yang sudah dijaga: audio wajib Opus mono 48kHz di OGG, mimetype persis `audio/ogg; codecs=opus`, cover art dibuang (`-vn -map 0:a:0 -map_metadata -1`), ukuran di bawah ~900 KB (bitrate otomatis turun ke 32k kalau kebesaran), dan `seconds` diambil dari `ffprobe`. Kalau audio sumber tidak punya stream audio, bot menolak dengan pesan jelas.
 
 ---
 

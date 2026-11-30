@@ -1,6 +1,7 @@
 import { ACHIEVEMENTS } from '../../src/services/achievements.js';
 import { betReport, parseBet, sleep, withBet } from '../../src/services/bet.js';
 import { playSlot } from '../../src/services/games.js';
+import { applyPity } from '../../src/services/pity.js';
 import { styleText } from '../../src/utils/presentation.js';
 import { formatNumber, formatWallet } from '../../src/utils/format.js';
 
@@ -19,7 +20,8 @@ export default {
     const bet = parseBet(ctx, ctx.args[0]);
 
     await withBet(ctx, bet, async () => {
-      const { outcome, reels } = playSlot();
+      const spin = applyPity(ctx, 'slot', playSlot());
+      const { outcome, reels } = spin;
       const won = ctx.economy.payout(ctx.user, bet, outcome.multiplier);
 
       const stages = [
@@ -47,6 +49,11 @@ export default {
         outcome.title,
         ...betReport(ctx, bet, { won, multiplier: outcome.multiplier, win: outcome.multiplier > 0 })
       ];
+
+      if (spin.pityForced) finalLines.push('🍀 Pity aktif! Kemenangan dijamin.');
+      else if (spin.pityLosses) {
+        finalLines.push(`📉 Kalah beruntun: ${spin.pityLosses} (peluang menang +${Math.round((spin.pityNextBoost || 0) * 100)}%)`);
+      }
 
       if (outcome.tokens) {
         ctx.economy.addTokens(ctx.user, outcome.tokens);

@@ -64,12 +64,20 @@ export const config = {
     globalCommandCooldownMs: number(env.GLOBAL_COMMAND_COOLDOWN_MS, 5000)
   },
   games: {
-    slotSpinDelayMs: number(env.SLOT_SPIN_DELAY_MS, 1000)
+    slotSpinDelayMs: number(env.SLOT_SPIN_DELAY_MS, 1000),
+    pity: {
+      softStart: number(env.PITY_SOFT_START, 2),
+      hardAt: number(env.PITY_HARD_AT, 8),
+      bonusPerStep: number(env.PITY_BONUS_PER_STEP, 0.12)
+    }
   },
   media: {
     maxMp3Seconds: 600,
     maxMp4Seconds: number(env.MAX_MP4_SECONDS, 600),
-    soundStickerSeconds: 10,
-    soundStickerAnimatedSeconds: 5
+    // Maksimal 60 detik (batas aman ukuran ~1MB dengan bitrate 48k).
+    soundStickerSeconds: Math.min(60, number(env.SOUND_STICKER_SECONDS, 60)),
+    soundStickerAnimatedSeconds: Math.min(60, number(env.SOUND_STICKER_ANIMATED_SECONDS, 10)),
+    // FPS sticker animasi (maks 30, biar mulus)
+    stickerFps: Math.min(30, Math.max(10, number(env.STICKER_FPS, 30)))
   }
 };

@@ -31,6 +31,7 @@ export function createEconomy({ repo, config }) {
         xp: 0,
         level: 1,
         achievements: [],
+        pity: {},
         registeredAt: now,
         lastDaily: 0,
         lastXpAt: 0,

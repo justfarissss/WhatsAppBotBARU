@@ -8,12 +8,13 @@ import { createRepository } from '../src/database/index.js';
 import { createEconomy, levelFromXp, xpForNextLevel } from '../src/services/economy.js';
 import {
   colorOf, LOTTERY, MINE_RANGE, MULTIPLIERS, playBlackjack, playCoinflip, playDice,
-  playLottery, playMines, playRoulette, playSlot, playSuit, SLOT_TABLE
+  MAX_BET, playLottery, playMines, playRoulette, playSlot, playSuit, SLOT_TABLE
 } from '../src/services/games.js';
 import { CommandRegistry } from '../src/core/registry.js';
 import { pickWeighted, rollBetween } from '../src/utils/random.js';
 import { formatDuration, formatNumber } from '../src/utils/format.js';
-import { betReport } from '../src/services/bet.js';
+import { betReport, parseBet } from '../src/services/bet.js';
+import { applyPity, pityBoost } from '../src/services/pity.js';
 import { extractInviteCode } from '../commands/owner/joingrup.js';
 import { messageLatencyMs } from '../commands/general/ping.js';
 import { formatSeconds, formatServerInfo } from '../src/services/serverInfo.js';
@@ -160,6 +161,41 @@ test('blackjack, mines, dan lottery punya tingkat kesulitan berbeda', () => {
   assert.equal(jackpot.matches, LOTTERY.picks);
   assert.equal(jackpot.multiplier, LOTTERY.multipliers[3]);
   assert.equal(playLottery([1, 2, 3], queueRoll([3, 4, 5])).matches, 0);
+});
+
+test('bet dibatasi maksimal 250rb, all otomatis terpotong', () => {
+  const baseCtx = {
+    config: { prefix: '.' },
+    command: { name: 'slot' },
+    user: { god: false, money: 1_000_000 }
+  };
+
+  assert.throws(() => parseBet(baseCtx, '300000'), /maksimal 250\.000/);
+  assert.throws(() => parseBet(baseCtx, '500000'), /maksimal 250\.000/);
+  assert.equal(parseBet({ ...baseCtx, user: { god: false, money: 100000 } }, 'all'), 100000);
+  assert.equal(parseBet({ ...baseCtx, user: { god: true, money: 0 } }, 'all'), MAX_BET);
+});
+
+test('pity: boost naik tiap kalah dan kemenangan dijamin di hard pity', () => {
+  const rules = { softStart: 2, hardAt: 8, bonusPerStep: 0.12 };
+  assert.equal(pityBoost(0, rules).boost, 0);
+  assert.ok(pityBoost(2, rules).boost > 0);
+  assert.equal(pityBoost(7, rules).guaranteed, true);
+
+  const repo = { touch() {}, create(record) { return record; } };
+  const economy = createEconomy({ repo, config: baseConfig });
+  const user = economy.createUser({ userId: '6299', name: 'Pity' });
+
+  const loss = { multiplier: 0, win: false };
+  let result = applyPity({ user, repo }, 'slot', loss, { roll: () => 999 });
+  assert.equal(result.pityLosses, 1);
+  assert.equal(user.pity.slot, 1);
+
+  user.pity.slot = 7;
+  result = applyPity({ user, repo }, 'slot', loss, { roll: () => 999 });
+  assert.equal(result.pityForced, true);
+  assert.ok(result.outcome.multiplier > 0);
+  assert.equal(user.pity.slot, 0);
 });
 
 test('laporan taruhan transparan: potongan, hadiah, perubahan bersih', () => {

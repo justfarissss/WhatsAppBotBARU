@@ -13,12 +13,17 @@ const CONTAIN = `scale=${SIZE}:${SIZE}:force_original_aspect_ratio=decrease,form
 const CROP = `scale=${SIZE}:${SIZE}:force_original_aspect_ratio=increase,crop=${SIZE}:${SIZE},format=rgba`;
 
 // Dicoba berurutan sampai ukuran file di bawah TARGET_BYTES (batas aman untuk WhatsApp).
-const ANIMATED_ATTEMPTS = [
-  { fps: 15, seconds: 8, quality: 60 },
-  { fps: 12, seconds: 6, quality: 45 },
-  { fps: 10, seconds: 5, quality: 30 },
-  { fps: 8, seconds: 4, quality: 20 }
-];
+// Utamakan FPS setinggi mungkin (default 30); turunkan ONLY kalau file kebesaran.
+function animatedAttempts() {
+  const fps = config.media.stickerFps;
+  return [
+    { fps, seconds: 8, quality: 55 },
+    { fps: Math.max(24, Math.round(fps * 0.85)), seconds: 7, quality: 45 },
+    { fps: Math.max(18, Math.round(fps * 0.7)), seconds: 6, quality: 35 },
+    { fps: 12, seconds: 5, quality: 25 },
+    { fps: 10, seconds: 4, quality: 20 }
+  ];
+}
 
 export async function runFfmpeg(args, timeoutMs = 120000) {
   try {
@@ -44,7 +49,7 @@ export async function videoToWebp(buffer, { crop = false, maxSeconds = 8 } = {})
     await writeFile(input, buffer);
 
     let output = null;
-    for (const [index, attempt] of ANIMATED_ATTEMPTS.entries()) {
+    for (const [index, attempt] of animatedAttempts().entries()) {
       const target = path.join(dir, `output-${index}.webp`);
       const filter = `fps=${attempt.fps},${crop ? CROP : CONTAIN}`;
       await runFfmpeg(['-i', input, '-t', String(Math.min(maxSeconds, attempt.seconds)), '-vf', filter, '-an', '-c:v', 'libwebp', '-lossless', '0', '-q:v', String(attempt.quality), '-loop', '0', '-preset', 'default', target], 180000);

@@ -17,6 +17,7 @@ export default {
     }
     if (visual.info.lottie) throw new UserError('Sticker Lottie (animasi .was) belum didukung.');
 
+    await ctx.reply('⏳ Gambar sedang diproses...');
     const buffer = await downloadMedia(ctx.app, visual.source);
     const png = await webpToPng(buffer);
     await ctx.send({ image: png, caption: '🖼️ Sticker → gambar' }, { quoted: ctx.msg });

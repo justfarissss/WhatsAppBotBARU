@@ -1,6 +1,7 @@
 import { UserError } from '../../src/core/errors.js';
 import { betReport, parseBet, withBet } from '../../src/services/bet.js';
 import { playCoinflip } from '../../src/services/games.js';
+import { applyPity, withChoice } from '../../src/services/pity.js';
 import { formatNumber, formatWallet } from '../../src/utils/format.js';
 
 export default {
@@ -19,7 +20,7 @@ export default {
     const bet = parseBet(ctx, ctx.args[0]);
 
     await withBet(ctx, bet, async () => {
-      const result = playCoinflip(choice);
+      const result = applyPity(ctx, 'coinflip', withChoice(playCoinflip(choice), { choice }));
       const won = ctx.economy.payout(ctx.user, bet, result.multiplier);
       const verdict = result.win
         ? '🎉 Kamu menang!'
@@ -29,7 +30,10 @@ export default {
         `🪙 *COIN FLIP*\n` +
         `Pilihanmu: ${choice}\n` +
         `Hasil lemparan: *${result.side}*\n` +
-        `${verdict}\n\n` +
+        `${verdict}\n` +
+        (result.pityForced ? '🍀 Pity aktif! Kemenangan dijamin.\n' : '') +
+        (result.pityLosses ? `📉 Kalah beruntun: ${result.pityLosses}\n` : '') +
+        `\n` +
         betReport(ctx, bet, { won, multiplier: result.multiplier, win: result.win }).join('\n') +
         `\n\n` +
         formatWallet(ctx.user)

@@ -17,6 +17,7 @@ export default {
       throw new UserError(`Command ini untuk video/GIF. Untuk gambar biasa pakai ${ctx.config.prefix}sticker.`);
     }
 
+    await ctx.reply('⏳ Sticker GIF sedang diproses...');
     const buffer = await downloadMedia(ctx.app, visual.source);
     const webp = await visualToSticker(buffer, visual.info);
     await ctx.send({ sticker: webp, isAnimated: true }, { quoted: ctx.msg });

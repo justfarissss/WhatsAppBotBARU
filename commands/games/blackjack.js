@@ -1,5 +1,6 @@
 import { betReport, parseBet, withBet } from '../../src/services/bet.js';
 import { playBlackjack } from '../../src/services/games.js';
+import { applyPity } from '../../src/services/pity.js';
 import { formatNumber, formatWallet } from '../../src/utils/format.js';
 
 const VERDICT = {
@@ -22,7 +23,7 @@ export default {
     const bet = parseBet(ctx, ctx.args[0]);
 
     await withBet(ctx, bet, async () => {
-      const result = playBlackjack();
+      const result = applyPity(ctx, 'blackjack', playBlackjack());
       const won = ctx.economy.payout(ctx.user, bet, result.multiplier);
       const text = VERDICT[result.result]();
 
@@ -30,7 +31,10 @@ export default {
         `🃏 *BLACKJACK*\n` +
         `Kamu: [${result.player.join(', ')}] = *${result.playerTotal}*\n` +
         `Dealer: [${result.dealer.join(', ')}] = *${result.dealerTotal}*\n` +
-        `${text}\n\n` +
+        `${text}\n` +
+        (result.pityForced ? '🍀 Pity aktif! Kemenangan dijamin.\n' : '') +
+        (result.pityLosses ? `📉 Kalah beruntun: ${result.pityLosses}\n` : '') +
+        `\n` +
         betReport(ctx, bet, { won, multiplier: result.multiplier, win: result.win }).join('\n') +
         `\n\n` +
         formatWallet(ctx.user)

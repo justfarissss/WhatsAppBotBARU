@@ -67,6 +67,26 @@ test('konversi media ke sticker (gambar, video, metadata, audio opus)', async (t
   });
 });
 
+test('audio sticker bisa sampai 60 detik dan dipotong di batas', async (t) => {
+  if (!(await ffmpegAvailable())) {
+    t.skip('ffmpeg tidak ditemukan di PATH');
+    return;
+  }
+
+  await withTempDir(async (dir) => {
+    const source = path.join(dir, 'long.mp3');
+    await runProcess(config.tools.ffmpeg, [
+      '-hide_banner', '-nostdin', '-y',
+      '-f', 'lavfi', '-i', 'sine=frequency=440:duration=62',
+      '-c:a', 'libmp3lame', source
+    ]);
+    const result = await toOpusOgg(await readFile(source), 60);
+    assert.equal(result.seconds, 60);
+    assert.ok(result.buffer.length < 900 * 1024, `ukuran: ${result.buffer.length}`);
+    assert.equal(result.buffer.subarray(0, 4).toString(), 'OggS');
+  });
+});
+
 test('video tanpa audio ditolak dengan pesan yang jelas', async (t) => {
   if (!(await ffmpegAvailable())) {
     t.skip('ffmpeg tidak ditemukan di PATH');

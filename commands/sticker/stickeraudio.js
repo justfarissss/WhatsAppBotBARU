@@ -55,6 +55,7 @@ function pickAudioSource(ctx, visual) {
 }
 
 async function makeSoundSticker(ctx, visual, audioSource, quoted) {
+  await ctx.reply('⏳ Sticker suara sedang diproses...');
   const animated = Boolean(visual.info.animated);
   const [visualBuffer, audioBuffer] = await Promise.all([
     downloadMedia(ctx.app, visual.source),
