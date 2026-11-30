@@ -1,52 +1,3 @@
-function zonedParts(date, timeZone) {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false
-  }).formatToParts(date);
-  const get = (type) => parts.find((part) => part.type === type)?.value;
-  return {
-    year: Number(get('year')),
-    month: Number(get('month')),
-    day: Number(get('day')),
-    hour: Number(get('hour')),
-    minute: Number(get('minute')),
-    second: Number(get('second'))
-  };
-}
-
-export function dateKey(timestamp, timeZone) {
-  const { year, month, day } = zonedParts(new Date(timestamp), timeZone);
-  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-}
-
-function zoneOffsetMs(timestamp, timeZone) {
-  const { year, month, day, hour, minute, second } = zonedParts(new Date(timestamp), timeZone);
-  return Date.UTC(year, month - 1, day, hour, minute, second) - Math.floor(timestamp / 1000) * 1000;
-}
-
-export function nextResetAt(timestamp, hour, timeZone) {
-  const resetHour = Math.min(23, Math.max(0, hour));
-  const offset = zoneOffsetMs(timestamp, timeZone);
-  const local = timestamp + offset;
-  const localMidnight = Math.floor(local / 86400000) * 86400000;
-  let resetUtc = localMidnight + resetHour * 3600000 - offset;
-
-  if (resetUtc <= timestamp) {
-    const tomorrow = timestamp + 86400000;
-    const nextOffset = zoneOffsetMs(tomorrow, timeZone);
-    const nextLocal = tomorrow + nextOffset;
-    const nextMidnight = Math.floor(nextLocal / 86400000) * 86400000;
-    resetUtc = nextMidnight + resetHour * 3600000 - nextOffset;
-  }
-  return resetUtc;
-}
-
 export function levelFromXp(xp) {
   return 1 + Math.floor(Math.sqrt(Math.max(0, xp) / 100));
 }
@@ -140,16 +91,15 @@ export function createEconomy({ repo, config }) {
     },
 
     claimDaily(user, now = Date.now()) {
-      // Reset berdasarkan tanggal kalender di timezone tertentu (default 00:00 WIB),
-      // BUKAN cooldown 24 jam sejak klaim. Mati lampu tidak menggeser jadwal.
-      const timeZone = rules.dailyTimeZone || 'Asia/Jakarta';
-      const resetHour = rules.dailyResetHour ?? 0;
-      const today = dateKey(now, timeZone);
-      const lastDay = user.lastDaily ? dateKey(user.lastDaily, timeZone) : null;
+      // 24 jam dihitung dari waktu user claim, memakai timestamp absolut (Date.now()).
+      // Server mati/restart tidak menambah waktu: hitungan tetap berjalan.
+      const cooldownMs = rules.dailyCooldownMs ?? 24 * 60 * 60 * 1000;
+      const last = Number(user.lastDaily || 0);
 
-      if (lastDay === today) {
-        const resetAt = nextResetAt(now, resetHour, timeZone);
-        return { ok: false, waitMs: Math.max(0, resetAt - now), resetAt, timeZone };
+      if (last > 0) {
+        const nextClaimAt = last + cooldownMs;
+        const waitMs = nextClaimAt - now;
+        if (waitMs > 0) return { ok: false, waitMs, nextClaimAt };
       }
 
       user.lastDaily = now;
@@ -158,7 +108,13 @@ export function createEconomy({ repo, config }) {
         user.money += rules.dailyMoney;
       }
       touch(user);
-      return { ok: true, tokens: rules.dailyTokens, money: rules.dailyMoney, timeZone };
+      return {
+        ok: true,
+        tokens: rules.dailyTokens,
+        money: rules.dailyMoney,
+        nextClaimAt: now + cooldownMs,
+        cooldownMs
+      };
     },
 
     exchangeTokens(user, tokens) {

@@ -1,4 +1,4 @@
-import { formatDuration, formatNumber, formatWallet } from '../../src/utils/format.js';
+import { formatDate, formatDuration, formatNumber, formatWallet } from '../../src/utils/format.js';
 
 export default {
   name: 'daily',
@@ -8,16 +8,12 @@ export default {
   cooldown: 3,
 
   execute(ctx) {
-    const rules = ctx.config.economy || {};
     const result = ctx.economy.claimDaily(ctx.user);
-    const resetHour = rules.dailyResetHour ?? 0;
-    const timeZone = rules.dailyTimeZone || 'Asia/Jakarta';
-    const jam = `${String(resetHour).padStart(2, '0')}:00 ${timeZone}`;
 
     if (!result.ok) {
       return ctx.reply(
-        `⏳ Kamu sudah claim daily hari ini.\n` +
-        `Reset berikutnya: *${jam}*.\n` +
+        `⏳ Kamu sudah claim daily.\n` +
+        `Bisa klaim lagi: *${formatDate(result.nextClaimAt)}*\n` +
         `Tunggu *${formatDuration(result.waitMs)}* lagi.`
       );
     }
@@ -26,7 +22,8 @@ export default {
       `🎁 *DAILY CLAIM*\n` +
       `+${formatNumber(result.tokens)} Token\n` +
       `+${formatNumber(result.money)} Uang\n\n` +
-      `🕐 Reset harian: *${jam}*\n` +
+      `🕐 Bisa klaim lagi setelah 24 jam:\n` +
+      `*${formatDate(result.nextClaimAt)}*\n\n` +
       formatWallet(ctx.user)
     );
   }

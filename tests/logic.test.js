@@ -5,7 +5,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { config as baseConfig } from '../src/config.js';
 import { createRepository } from '../src/database/index.js';
-import { createEconomy, dateKey, levelFromXp, nextResetAt, xpForNextLevel } from '../src/services/economy.js';
+import { createEconomy, levelFromXp, xpForNextLevel } from '../src/services/economy.js';
 import {
   colorOf, LOTTERY, MINE_RANGE, MULTIPLIERS, playBlackjack, playCoinflip, playDice,
   playLottery, playMines, playRoulette, playSlot, playSuit, SLOT_TABLE
@@ -195,30 +195,26 @@ test('bet: uang dipotong dulu, payout = taruhan × kelipatan', () => {
   assert.equal(user.money, 19000);
 });
 
-test('daily reset memakai tanggal kalender & timezone, bukan durasi uptime', () => {
-  const tz = 'Asia/Jakarta';
-  // 2026-11-30 17:00 UTC = 2026-12-01 00:00 WIB
-  const midnight = Date.parse('2026-11-30T17:00:00Z');
-  assert.equal(dateKey(midnight, tz), '2026-12-01');
-  assert.equal(dateKey(midnight - 1000, tz), '2026-11-30');
-
-  const beforeReset = Date.parse('2026-11-30T16:30:00Z'); // 23:30 WIB
-  assert.equal(nextResetAt(beforeReset, 0, tz), midnight);
-
+test('daily = 24 jam dari waktu claim, tidak peduli tanggal', () => {
   const repo = { touch() {}, create(record) { return record; } };
   const economy = createEconomy({ repo, config: baseConfig });
   const user = economy.createUser({ userId: '6282', name: 'Harian' });
 
-  const kemarin = Date.parse('2026-11-30T10:00:00Z'); // 17:00 WIB
-  const hariIni = Date.parse('2026-12-01T09:00:00Z'); // 16:00 WIB hari berikutnya
+  const saatClaim = Date.parse('2026-11-30T10:00:00Z');
+  const pertama = economy.claimDaily(user, saatClaim);
+  assert.equal(pertama.ok, true);
+  assert.equal(pertama.nextClaimAt, saatClaim + 24 * 60 * 60 * 1000);
 
-  assert.equal(economy.claimDaily(user, kemarin).ok, true);
-  const duplikat = economy.claimDaily(user, kemarin + 2 * 60 * 60 * 1000); // 2 jam kemudian, tanggal sama
-  assert.equal(duplikat.ok, false);
-  assert.equal(duplikat.waitMs, 5 * 60 * 60 * 1000); // masih 5 jam lagi menuju 00:00 WIB
+  const duaJamSetelahnya = economy.claimDaily(user, saatClaim + 2 * 60 * 60 * 1000);
+  assert.equal(duaJamSetelahnya.ok, false);
+  assert.equal(duaJamSetelahnya.waitMs, 22 * 60 * 60 * 1000);
 
-  // Server sempat mati 2 jam, tapi beda tanggal -> tetap bisa claim, tidak kegeser.
-  assert.equal(economy.claimDaily(user, hariIni).ok, true);
+  //Lewat 24 jam (meski tidak melewati tengah malam) boleh klaim lagi.
+  assert.equal(economy.claimDaily(user, saatClaim + 24 * 60 * 60 * 1000).ok, true);
+
+  //Server mati 2 jam tidak menambah masa tunggu (pakai wall-clock, bukan uptime).
+  assert.equal(economy.claimDaily(user, saatClaim + 26 * 60 * 60 * 1000).ok, false);
+  assert.equal(economy.claimDaily(user, saatClaim + 48 * 60 * 60 * 1000).ok, true);
 });
 
 test('level dihitung dari XP', () => {
