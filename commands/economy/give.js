@@ -24,19 +24,33 @@ export default {
     const toUser = ctx.repo.get(target.userId);
     if (!toUser) throw new UserError('Target belum terdaftar di bot. Suruh dia `.daftar` dulu.');
 
-    const result = ctx.economy.transferMoney(ctx.user, toUser, amount);
-    if (!result.ok) {
-      if (result.reason === 'insufficient') {
-        throw new UserError(`Uang kamu tidak cukup. Saldo: ${formatNumber(ctx.user.money)} uang.`);
-      }
-      throw new UserError('Transfer gagal.');
+    const fromUser = ctx.user;
+    const ownerMode = ctx.isOwner || fromUser.god;
+
+    if (!ownerMode && fromUser.money < amount) {
+      throw new UserError(`Uang kamu tidak cukup. Saldo: ${formatNumber(fromUser.money)} uang.`);
     }
+
+    if (!ownerMode) {
+      fromUser.money -= amount;
+      ctx.repo.touch(fromUser);
+    }
+
+    if (!toUser.god) {
+      toUser.money += amount;
+      ctx.repo.touch(toUser);
+    }
+
+    const modeText = ownerMode
+      ? '👑 Mode owner: uang ditambahkan langsung (tanpa potong saldo pengirim).'
+      : '';
 
     return ctx.reply(
       `💸 *TRANSFER UANG*\n` +
       `Ke: *${toUser.name}* (${toUser.number || target.userId})\n` +
-      `Jumlah: *${formatNumber(amount)}* uang\n\n` +
-      `Pengirim:\n${formatWallet(ctx.user)}\n\n` +
+      `Jumlah: *${formatNumber(amount)}* uang\n` +
+      (modeText ? `${modeText}\n\n` : '\n') +
+      `Pengirim:\n${formatWallet(fromUser)}\n\n` +
       `Penerima:\n${formatWallet(toUser)}`
     );
   }
