@@ -35,6 +35,7 @@ jobs:
         run: |
           rsync -a --delete \
             --exclude='node_modules' \
+            --exclude='actions-runner' \
             --exclude='auth' \
             --exclude='data' \
             --exclude='secrets' \

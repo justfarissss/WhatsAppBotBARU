@@ -436,7 +436,10 @@ sudo usermod -aG docker $USER
 newgrp docker
 docker ps    # harus jalan tanpa sudo
 
-# 3. Di GitHub: repo → Settings → Actions → Runners → New self-hosted runner → Linux.
+# 3. PASANG RUNNER DI LUAR FOLDER PROJECT (contoh ~/actions-runner),
+#    jangan di dalam ~/apps/WhatsAppBotBARU, karena package.json project
+#    bertipe module dan bisa membuat RunnerService.js error ESM.
+#    Di GitHub: repo → Settings → Actions → Runners → New self-hosted runner → Linux.
 #    Ikuti perintah yang ditampilkan GitHub (jangan ketik versi perkiraan).
 mkdir -p ~/actions-runner && cd ~/actions-runner
 # ... curl tar runner, ./config.sh --url ... --token ..., lalu:
