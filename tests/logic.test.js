@@ -6,7 +6,10 @@ import { test } from 'node:test';
 import { config as baseConfig } from '../src/config.js';
 import { createRepository } from '../src/database/index.js';
 import { createEconomy, levelFromXp, xpForNextLevel } from '../src/services/economy.js';
-import { colorOf, playCoinflip, playDice, playRoulette, playSlot, playSuit, SLOT_TABLE } from '../src/services/games.js';
+import {
+  colorOf, LOTTERY, MINE_RANGE, MULTIPLIERS, playBlackjack, playCoinflip, playDice,
+  playLottery, playMines, playRoulette, playSlot, playSuit, SLOT_TABLE
+} from '../src/services/games.js';
 import { CommandRegistry } from '../src/core/registry.js';
 import { pickWeighted, rollBetween } from '../src/utils/random.js';
 import { formatDuration, formatNumber } from '../src/utils/format.js';
@@ -61,28 +64,79 @@ test('slot: hasil 2 simbol cocok tepat dua simbol sama', () => {
   assert.deepEqual([...counts.values()].sort(), [1, 2]);
 });
 
-test('coinflip, dadu, suit, dan roulette menghitung menang/kalah dengan benar', () => {
+test('coinflip, dadu, suit, dan roulette memakai kelipatan taruhan', () => {
   assert.deepEqual(
     { side: playCoinflip('kepala', () => 0).side, win: playCoinflip('kepala', () => 0).win },
     { side: 'kepala', win: true }
   );
-  assert.equal(playCoinflip('ekor', () => 0).win, false);
+  assert.equal(playCoinflip('kepala', () => 0).multiplier, MULTIPLIERS.coinflip);
+  assert.equal(playCoinflip('ekor', () => 0).multiplier, 0);
 
   const dice = playDice(4, fixed(3));
   assert.equal(dice.value, 4);
   assert.equal(dice.win, true);
-  assert.equal(playDice(5, fixed(3)).money, 0);
+  assert.equal(dice.multiplier, MULTIPLIERS.dice);
+  assert.equal(playDice(5, fixed(3)).multiplier, 0);
 
   assert.equal(playSuit('batu', () => 0).result, 'seri');
+  assert.equal(playSuit('batu', () => 0).multiplier, MULTIPLIERS.suitDraw);
   assert.equal(playSuit('batu', () => 1).result, 'menang');
-  assert.equal(playSuit('batu', () => 2).result, 'kalah');
+  assert.equal(playSuit('batu', () => 1).multiplier, MULTIPLIERS.suitWin);
+  assert.equal(playSuit('batu', () => 2).multiplier, 0);
 
   assert.equal(colorOf(0), 'hijau');
   assert.equal(colorOf(1), 'merah');
   assert.equal(colorOf(2), 'hitam');
   const green = playRoulette('hijau', () => 0);
   assert.equal(green.win, true);
-  assert.equal(green.money, 14000);
+  assert.equal(green.multiplier, MULTIPLIERS.rouletteGreen);
+  assert.equal(playRoulette('merah', () => 0).multiplier, 0);
+});
+
+const queueRoll = (values) => {
+  let index = 0;
+  return () => values[index++] ?? 0;
+};
+
+test('blackjack, mines, dan lottery punya tingkat kesulitan berbeda', () => {
+  const bj = playBlackjack(() => 0);
+  assert.ok(Array.isArray(bj.player) && bj.player.length >= 2);
+  assert.ok(Array.isArray(bj.dealer) && bj.dealer.length >= 2);
+  assert.ok(bj.playerTotal >= 2 && bj.playerTotal <= 31);
+  assert.ok(['menang', 'seri', 'kalah', 'blackjack', 'bust'].includes(bj.result));
+
+  const easyMine = playMines(1, queueRoll([0, 1]));
+  const hardMine = playMines(8, queueRoll([0, 1, 2, 3, 4, 5, 6, 7, 8]));
+  assert.equal(easyMine.mines, MINE_RANGE.min);
+  assert.equal(hardMine.mines, MINE_RANGE.max);
+  assert.ok(easyMine.multiplier >= 1);
+  assert.ok(hardMine.multiplier >= easyMine.multiplier);
+  const mediumMine = playMines(3, queueRoll([0, 1, 2, 5]));
+  assert.ok(mediumMine.pick >= 1 && mediumMine.pick <= 9);
+
+  const jackpot = playLottery([7, 14, 22], queueRoll([6, 13, 21]));
+  assert.equal(jackpot.matches, LOTTERY.picks);
+  assert.equal(jackpot.multiplier, LOTTERY.multipliers[3]);
+  assert.equal(playLottery([1, 2, 3], queueRoll([3, 4, 5])).matches, 0);
+});
+
+test('bet: uang dipotong dulu, payout = taruhan × kelipatan', () => {
+  const repo = { touch() {}, create(record) { return record; } };
+  const economy = createEconomy({ repo, config: baseConfig });
+  const user = economy.createUser({ userId: '6281', name: 'Uji' });
+  economy.addMoney(user, 10000);
+
+  assert.equal(economy.placeBet(user, 5000), true);
+  assert.equal(user.money, 5000);
+  assert.equal(economy.placeBet(user, 99999), false);
+
+  assert.equal(economy.payout(user, 5000, 2), 10000);
+  assert.equal(user.money, 15000);
+  assert.equal(economy.payout(user, 5000, 0), 0);
+  assert.equal(user.money, 15000);
+
+  economy.refundBet(user, 4000);
+  assert.equal(user.money, 19000);
 });
 
 test('level dihitung dari XP', () => {
@@ -143,6 +197,18 @@ test('ekonomi: token, daily, tukar, achievement, dan persistensi file lokal', as
   await reloaded.stop();
 });
 
+test('label anggota dan @all native untuk tag grup', async () => {
+  const { participantLabel, withMentionAll } = await import('../src/core/mentions.js');
+  assert.equal(participantLabel({ name: 'Budi', notify: 'B', phoneNumber: '6281@s.whatsapp.net' }), 'Budi');
+  assert.equal(participantLabel({ notify: 'Sari', id: '123@lid' }), 'Sari');
+  assert.equal(participantLabel({ username: 'km', id: '456@lid' }), 'km');
+  assert.equal(participantLabel({ phoneNumber: '6281@s.whatsapp.net' }), '6281');
+
+  assert.deepEqual(withMentionAll('halo'), { text: 'halo\n\n@all', mentionAll: true });
+  assert.deepEqual(withMentionAll('halo @all'), { text: 'halo @all', mentionAll: true });
+  assert.deepEqual(withMentionAll(''), { text: '@all', mentionAll: true });
+});
+
 test('ekstraksi kode undangan grup dari link/kode', () => {
   assert.equal(extractInviteCode('https://chat.whatsapp.com/ABCD1234xyz'), 'ABCD1234xyz');
   assert.equal(extractInviteCode('chat.whatsapp.com/invite/ABC-123'), 'ABC-123');
@@ -160,13 +226,29 @@ test('registry: memuat semua command, nama unik, dan melewati file yang rusak', 
 
   const names = commands.map((command) => command.name);
   assert.equal(new Set(names).size, names.length, 'nama command harus unik');
-  for (const required of ['daftar', 'menu', 'slot', 'sticker', 'stickeraudio', 'mp3', 'kick', 'addtoken', 'joingrup']) {
+  for (const required of ['daftar', 'menu', 'slot', 'blackjack', 'mines', 'lottery', 'sticker', 'stickeraudio', 'mp3', 'kick', 'addtoken', 'joingrup']) {
     assert.ok(real.get(required), `command ${required} harus ada`);
   }
   assert.equal(real.get('joingrup').ownerOnly, true);
   assert.equal(real.get('joingrup').requireRegister, false);
   assert.equal(real.get('cf').name, 'coinflip');
   assert.equal(real.get('menu').tokenCost, 0);
+  assert.equal(real.get('profil').tokenCost, 0);
+  assert.equal(real.get('ping').tokenCost, 0);
+  assert.equal(real.get('kick').tokenCost, 0);
+  assert.equal(real.get('addtoken').tokenCost, 0);
+  assert.equal(real.get('slot').tokenCost, 1);
+  assert.equal(real.get('coinflip').tokenCost, 1);
+  assert.equal(real.get('dadu').tokenCost, 1);
+  assert.equal(real.get('suit').tokenCost, 1);
+  assert.equal(real.get('rolet').tokenCost, 1);
+  assert.equal(real.get('blackjack').tokenCost, 1);
+  assert.equal(real.get('mines').tokenCost, 1);
+  assert.equal(real.get('lottery').tokenCost, 1);
+  assert.equal(real.get('mp3').tokenCost, 1);
+  for (const name of ['sticker', 'stickergif', 'stickercrop', 'toimg', 'stickeraudio']) {
+    assert.equal(real.get(name).tokenCost, 1, `${name} harus 1 token`);
+  }
   assert.equal(real.get('kick').adminOnly, true);
   assert.equal(real.get('addtoken').ownerOnly, true);
 
@@ -183,6 +265,6 @@ test('registry: memuat semua command, nama unik, dan melewati file yang rusak', 
   assert.ok(custom.get('bagus'));
   assert.equal(custom.get('gb').name, 'bagus');
   assert.equal(custom.get('bagus').category, 'custom');
-  assert.equal(custom.get('bagus').tokenCost, 1);
+  assert.equal(custom.get('bagus').tokenCost, 0);
   assert.equal(custom.get('bagus').requireRegister, true);
 });

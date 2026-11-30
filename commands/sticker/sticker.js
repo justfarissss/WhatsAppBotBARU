@@ -7,6 +7,7 @@ export default {
   aliases: ['s', 'stiker'],
   description: 'Ubah gambar, video, atau GIF jadi sticker',
   usage: '(kirim/balas gambar, video, atau GIF)',
+  tokenCost: 1,
   cooldown: 5,
 
   async execute(ctx) {

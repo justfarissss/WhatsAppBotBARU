@@ -3,8 +3,9 @@ import { sendMessage } from '../core/send.js';
 import { rollBetween } from '../utils/random.js';
 import { levelFromXp } from './economy.js';
 
-export async function gainXp(app, { jid, user, sender }) {
+export async function gainXp(app, { jid, user, sender, spam = false }) {
   const { config, repo } = app;
+  if (spam) return false; // spam tidak mendapat XP sama sekali
   const now = Date.now();
   if (now - (user.lastXpAt || 0) < config.xp.cooldownMs) return false;
 

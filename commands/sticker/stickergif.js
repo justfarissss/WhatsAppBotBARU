@@ -7,6 +7,7 @@ export default {
   aliases: ['sgif', 'stikergif'],
   description: 'Ubah video/GIF jadi sticker animasi',
   usage: '(kirim/balas video atau GIF)',
+  tokenCost: 1,
   cooldown: 10,
 
   async execute(ctx) {

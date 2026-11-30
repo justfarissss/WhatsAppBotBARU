@@ -8,6 +8,7 @@ import makeWASocket, {
 } from '@whiskeysockets/baileys';
 import qrcode from 'qrcode-terminal';
 import { handleMessage } from './core/handler.js';
+import { startHotReload } from './core/watcher.js';
 import { installSoundStickerEncoder } from './services/soundSticker.js';
 
 const RECONNECT_DELAY_MS = 3000;
@@ -17,9 +18,11 @@ export async function startBot(app) {
   let stopping = false;
   let reconnectScheduled = false;
   let currentSaveCreds = null;
+  let hotReloader = null;
   const pendingWrites = new Set();
 
   installSoundStickerEncoder();
+  hotReloader = startHotReload(app);
 
   async function connect() {
     const { state, saveCreds } = await useMultiFileAuthState(config.authDir);
@@ -112,6 +115,11 @@ export async function startBot(app) {
     if (stopping) return;
     stopping = true;
     logger.info('Mematikan bot dan menyimpan sesi + database...');
+    try {
+      await hotReloader?.close();
+    } catch {
+      // watcher sudah tertutup
+    }
     try {
       await app.sock?.end?.(undefined);
     } catch {

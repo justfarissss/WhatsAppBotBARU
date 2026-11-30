@@ -1,7 +1,7 @@
 # KM Studio — WhatsApp Bot
 
 Bot WhatsApp berbasis [Baileys](https://github.com/WhiskeySockets/Baileys) (JavaScript biasa, tanpa TypeScript).
-Fitur utama: sticker biasa / GIF / crop / sticker suara, download MP3, game dengan uang, token per command, daily claim, XP & level, achievement, admin grup, dan penyimpanan database (file lokal untuk testing, Firebase untuk produksi).
+Fitur utama: sticker biasa / GIF / crop / sticker suara, download MP3, game dengan uang, token untuk game/download/sticker (command lain gratis), daily claim, XP & level, achievement, admin grup, dan penyimpanan database (file lokal untuk testing, Firebase untuk produksi).
 
 ---
 
@@ -26,9 +26,9 @@ Fitur utama: sticker biasa / GIF / crop / sticker suara, download MP3, game deng
 
 - **Sticker**: gambar → sticker, video/GIF → sticker animasi, mode crop, sticker → gambar, dan **sticker suara** (sticker dengan audio seperti fitur WhatsApp terbaru).
 - **Download MP3**: kirim link YouTube (atau sumber lain yang didukung yt-dlp) atau judul lagu, bot mengirim audio MP3 langsung ke chat.
-- **Akun**: `.daftar` (dapat 50 token), setiap command memakai 1 token, `.daily` untuk claim token & uang harian, profil dengan nama, nomor, level, XP, token, uang, dan achievement.
-- **XP & level**: bertambah saat anggota chat di grup (ada jeda agar tidak spam).
-- **Game**: slot (jackpot 50 Token Riset dengan rate paling langka), coinflip, dadu, suit, dan roulette. Hadiah berupa uang, dan uang bisa ditukar menjadi token.
+- **Akun**: `.daftar` (dapat 50 token), `.daily` untuk claim token & uang harian, profil dengan nama, nomor, level, XP, token, uang, dan achievement. Hanya game, download, dan sticker yang memotong 1 token; command lain gratis.
+- **XP & level**: hanya didapat dari chat nyata di grup (DM tidak ada XP). User yang spam tidak mendapat XP sama sekali.
+- **Game pakai uang (bet)**: semua game mengharuskan taruhan; uang dipotong dulu, kalau menang dibayar `taruhan × kelipatan`. Tersedia slot, coinflip, dadu, suit, roulette, blackjack, mines, dan lottery dengan tingkat kesulitan berbeda. Uang hasil menang bisa ditukar menjadi token.
 - **Achievement**: "Hoki" didapat dari jackpot slot. Achievement lain bisa ditambahkan manual oleh owner.
 - **Admin grup**: tagall, hidetag, kick, add, promote, demote, buka/tutup grup, ubah nama & deskripsi, link grup, reset link, dan info grup.
 - **Owner**: tambah/kurangi token & uang, beri/hapus achievement, backup database, dan reload command tanpa restart.
@@ -134,7 +134,7 @@ Setelah tersambung, coba di chat pribadi bot:
 
 ## 4. Daftar command
 
-Prefix default `.`. Angka "Cooldown" adalah jeda per user untuk command tersebut. Semua command memakai **1 token**, kecuali `menu`, `daftar`, dan `daily` yang gratis.
+Prefix default `.`. Angka "Cooldown" adalah jeda per user untuk command tersebut. **Hanya command game, download, dan sticker yang memakai 1 token.** Command umum, ekonomi, admin, dan owner **gratis** — termasuk `menu`, `daftar`, `daily`, `tukar`, `profil`, `ping`, `setnama`, `infogrup`, dan semua command admin/owner. Yang berbayar hanya: `slot`, `coinflip`, `dadu`, `suit`, `rolet`, `mp3`, `sticker`, `stickergif`, `stickercrop`, `toimg`, `stickeraudio`.
 
 **Umum**
 
@@ -157,11 +157,14 @@ Prefix default `.`. Angka "Cooldown" adalah jeda per user untuk command tersebut
 
 | Command | Alias | Fungsi | Cooldown |
 |---|---|---|---|
-| `slot` | spin | Slot machine, bisa dapat uang, bonus token, dan jackpot | 10s |
-| `coinflip <kepala\|ekor>` | cf, koin | Lempar koin | 5s |
-| `dadu <1-6>` | dice | Tebak angka dadu | 5s |
-| `suit <batu\|gunting\|kertas>` | rps | Suit melawan bot | 5s |
-| `rolet <merah\|hitam\|hijau>` | roulette | Roulette | 10s |
+| `slot <jumlah\|all>` | spin | Slot machine, bonus token & jackpot | 10s |
+| `coinflip <jumlah\|all> <kepala\|ekor>` | cf, koin | Lempar koin (×2) | 5s |
+| `dadu <jumlah\|all> <1-6>` | dice | Tebak dadu (×6) | 5s |
+| `suit <jumlah\|all> <batu\|gunting\|kertas>` | rps | Suit (×2,5; seri uang kembali) | 5s |
+| `rolet <jumlah\|all> <merah\|hitam\|hijau>` | roulette | Merah/hitam ×2, hijau ×36 | 10s |
+| `blackjack <jumlah\|all>` | bj | Blackjack otomatis (×2, natural ×2,5) | 10s |
+| `mines <jumlah\|all> <1-8>` | mine | Pilih peti, makin banyak mine makin susah | 10s |
+| `lottery <jumlah\|all> <a> <b> <c>` | lotto, togel | 3 angka 1-30 (×1,5 / ×8 / ×100) | 15s |
 
 **Sticker & download**
 
@@ -178,8 +181,8 @@ Prefix default `.`. Angka "Cooldown" adalah jeda per user untuk command tersebut
 
 | Command | Alias | Fungsi |
 |---|---|---|
-| `tagall [pesan]` | everyone, tag | Tag semua anggota dengan daftar |
-| `hidetag <pesan>` | h, hidden | Tag semua anggota tanpa daftar |
+| `tagall [pesan]` | everyone, tag | Daftar nama anggota + tag `@all` native |
+| `hidetag <pesan>` | h, hidden | Tag semua anggota via `@all` native tanpa daftar |
 | `kick @user` | tendang, remove | Keluarkan anggota (tag atau reply) |
 | `add <628…>` | tambah | Tambah anggota dengan nomor |
 | `promote @user` | jadiadmin | Jadikan admin |
@@ -191,6 +194,8 @@ Prefix default `.`. Angka "Cooldown" adalah jeda per user untuk command tersebut
 | `linkgrup` | link, invite | Ambil link undangan |
 | `resetlink` | revoke | Buat link undangan baru |
 | `infogrup` | groupinfo, ginfo | Info grup (anggota, admin, owner) |
+
+> `tagall` dan `hidetag` memakai fitur **@all native** WhatsApp (`mentionAll`), jadi tag tampil sebagai mention normal dengan **nama kontak**, bukan daftar `@nomor` mentah. Nama diambil dari contact name → nama WhatsApp → username → nomor (jika tidak ada nama).
 
 **Owner** (hanya nomor di `OWNER_NUMBERS` dan akun bot)
 
@@ -208,30 +213,48 @@ Prefix default `.`. Angka "Cooldown" adalah jeda per user untuk command tersebut
 
 ## 5. Aturan token, uang, dan game
 
-- **Token** adalah "jatah" pemakaian. Setiap command memotong 1 token. Token habis → tidak bisa pakai command berbayar sampai claim `daily`.
-- **Uang** adalah hadiah dari game dan daily. Uang bisa ditukar menjadi token dengan `tukar` (kurs di `TOKEN_PRICE`).
-- **Kalah = kalah**: token yang sudah dipakai untuk main tidak kembali, dan tidak ada uang yang didapat saat kalah.
-- **Slot** memakai tabel rate (total 1000):
+- **Token** adalah "jatah" pemakaian. Hanya command **game**, **download** (`mp3`), dan **sticker** yang memotong 1 token. Command lain gratis. Token habis → tidak bisa pakai command berbayar sampai claim `daily`.
+- **Uang dipakai untuk taruhan (bet)**. Setiap game wajib menyertakan jumlah uang (atau `all`). Minimal bet 100 uang. Uang dipotong **dulu** sebelum game berjalan; kalau menang dikembalikan `taruhan × kelipatan`, kalau kalah hangus. Contoh: taruh 5.000 dan menang di coinflip (×2) → dapat 10.000.
+- **Seri** (suit/blackjack) mengembalikan taruhan (multiplier 1).
+- **Kalah = kalah**: taruhan dan token tidak kembali, tidak ada uang yang didapat.
+- **XP & spam**: XP hanya dari chat grup. DM **tidak pernah** dapat XP. User yang mengirim lebih dari 4 pesan dalam 10 detik dianggap spam dan **tidak mendapat XP sama sekali**.
+- **Anti-spam balasan**: kalau command masih cooldown, bot mengirim satu pesan penjelasan saja; spam lanjutan dibalas diam supaya aman untuk akun WhatsApp.
+- **Slot** memakai tabel rate (total 1000), payout berupa kelipatan taruhan:
 
-| Hasil | Rate | Hadiah |
+| Hasil | Rate | Payout |
 |---|---|---|
 | Kalah | 62,0% | — |
-| 2 simbol cocok | 25,0% | 500 uang |
-| 3 simbol cocok | 9,0% | 2.000 uang |
-| BIG WIN | 3,5% | 10.000 uang |
-| Bonus token | 0,4% | 5 token |
-| **JACKPOT** | **0,1%** | **50 Token Riset** + achievement **Hoki** |
+| 2 simbol cocok | 25,0% | ×1,2 |
+| 3 simbol cocok | 9,0% | ×2,5 |
+| BIG WIN | 3,5% | ×8 |
+| Bonus token | 0,4% | uang kembali + 5 token |
+| **JACKPOT** | **0,1%** | **×20 + 50 Token Riset** + achievement **Hoki** |
 
-- Game lain (coinflip, dadu, suit, roulette) memberi uang saat menang. Tidak ada achievement dari game selain slot. Achievement manual bisa diberi owner.
+- **Rate game lain** (sengaja dibuat ada yang mudah ada yang susah):
+
+| Game | Peluang menang | Payout |
+|---|---|---|
+| Coinflip | 50% | ×2 |
+| Dadu (tebak 1-6) | 1/6 ≈ 16,7% | ×6 |
+| Suit | 1/3 menang, 1/3 seri | ×2,5 (seri ×1) |
+| Roulette merah/hitam | 18/37 ≈ 48,6% | ×2 |
+| Roulette hijau | 1/37 ≈ 2,7% | ×36 (paling langka) |
+| Blackjack | menang ×2, blackjack alami ×2,5 | seri ×1 |
+| Mines (1–8 mine dari 9 peti) | 8/9 sampai 1/9 | ×1,13 sampai ×8,1 |
+| Lottery (3 angka unik 1-30) | 1 cocok ≈ 26%, 2 ≈ 2%, 3 ≈ 1/4060 | ×1,5 / ×8 / ×100 |
+
+- Tidak ada achievement dari game selain jackpot slot. Achievement manual bisa diberi owner.
 - Level dihitung dari XP: level naik di 100 XP, lalu 400, 900, dan seterusnya (`100 × (level-1)²`).
 
-Semua angka rate dan hadiah ada di `src/services/games.js` dan `src/config.js`, jadi mudah diubah.
+Semua angka rate dan kelipatan ada di `src/services/games.js` (konstanta `SLOT_TABLE`, `MULTIPLIERS`, `LOTTERY`), jadi mudah diubah.
 
 ---
 
 ## 6. Menambah command baru
 
 Setiap command adalah satu file di `commands/<kategori>/`. Nama folder menjadi kategori di menu. Bot otomatis memuat semua file di folder ini.
+
+**Auto reload:** bot memantau folder `commands/` dan `src/services/`. Saat kamu menambah, mengubah, atau menghapus file di sana, command langsung dimuat ulang sendiri dalam hitungan detik — **tanpa dimatikan**, jadi user yang sedang main tidak terganggu. Perubahan file `.env`, `src/core`, `src/bot.js`, `src/database`, atau `index.js` masih perlu restart. Command `.reload` tetap bisa dipakai kalau ingin memaksa reload.
 
 Contoh `commands/general/halo.js`:
 
@@ -244,7 +267,7 @@ export default {
   description: 'Menyapa kamu',  // tampil di menu
   usage: '<nama>',              // opsional, tampil di menu
   cooldown: 5,                  // detik, default 3
-  tokenCost: 1,                 // default 1, isi 0 untuk gratis
+  tokenCost: 0,                 // default 0 (gratis). Isi 1 jika command berbayar (game/download/sticker)
   requireRegister: true,        // default true (harus daftar dulu)
   groupOnly: false,             // true = hanya di grup
   privateOnly: false,           // true = hanya di chat pribadi

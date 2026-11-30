@@ -1,7 +1,13 @@
-import { config } from './src/config.js';
-import { createApp } from './src/app.js';
-import { startBot } from './src/bot.js';
-import { createLogger } from './src/utils/logger.js';
+import { register } from 'node:module';
+
+// Loader harus didaftarkan sebelum modul lokal lain di-import,
+// supaya perubahan file bisa langsung terpakai tanpa restart.
+register('./src/core/versionLoader.js', import.meta.url);
+
+const { config } = await import('./src/config.js');
+const { createApp } = await import('./src/app.js');
+const { startBot } = await import('./src/bot.js');
+const { createLogger } = await import('./src/utils/logger.js');
 
 const logger = createLogger(config.logLevel);
 

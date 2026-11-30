@@ -1,40 +1,48 @@
 import { ACHIEVEMENTS } from '../../src/services/achievements.js';
+import { parseBet, withBet } from '../../src/services/bet.js';
 import { playSlot } from '../../src/services/games.js';
 import { formatNumber, formatWallet } from '../../src/utils/format.js';
 
 export default {
   name: 'slot',
   aliases: ['spin'],
-  description: 'Main slot (uang, bonus token, dan jackpot langka)',
+  description: 'Main slot pakai uang (taruhan × hasil)',
+  usage: '<jumlah|all>',
+  tokenCost: 1,
   cooldown: 10,
 
-  execute(ctx) {
-    const { outcome, reels } = playSlot();
-    const { user, economy } = ctx;
+  async execute(ctx) {
+    const bet = parseBet(ctx, ctx.args[0]);
 
-    const lines = [`🎰 *SLOT MACHINE*`, `[ ${reels.join(' | ')} ]`, '', outcome.title];
+    await withBet(ctx, bet, async () => {
+      const { outcome, reels } = playSlot();
+      const won = ctx.economy.payout(ctx.user, bet, outcome.multiplier);
+      const user = ctx.user;
 
-    if (outcome.money) {
-      economy.addMoney(user, outcome.money);
-      lines.push(`+${formatNumber(outcome.money)} uang`);
-    }
+      const lines = [
+        '🎰 *SLOT MACHINE*',
+        `[ ${reels.join(' | ')} ]`,
+        `💵 Taruhan: ${formatNumber(bet)}`,
+        '',
+        outcome.title
+      ];
 
-    if (outcome.tokens) {
-      economy.addTokens(user, outcome.tokens);
-      lines.push(`+${formatNumber(outcome.tokens)} ${outcome.tokenLabel}`);
-    }
+      if (won > 0) lines.push(`+${formatNumber(won)} uang (×${outcome.multiplier})`);
+      if (outcome.tokens) {
+        ctx.economy.addTokens(user, outcome.tokens);
+        lines.push(`+${formatNumber(outcome.tokens)} ${outcome.tokenLabel}`);
+      }
+      if (outcome.achievement) {
+        const def = ACHIEVEMENTS[outcome.achievement];
+        const granted = ctx.economy.grantAchievement(user, { key: def.key, name: def.name, by: 'system' });
+        lines.push(granted
+          ? `🏅 Achievement baru: *${def.name}* ${def.emoji}`
+          : `🏅 Achievement *${def.name}* sudah kamu miliki.`);
+      }
+      if (won === 0 && !outcome.tokens) lines.push('Kalah. Taruhan hangus.');
 
-    if (outcome.achievement) {
-      const def = ACHIEVEMENTS[outcome.achievement];
-      const granted = economy.grantAchievement(user, { key: def.key, name: def.name, by: 'system' });
-      lines.push(granted
-        ? `🏅 Achievement baru: *${def.name}* ${def.emoji}`
-        : `🏅 Achievement *${def.name}* sudah kamu miliki.`);
-    }
-
-    if (!outcome.money && !outcome.tokens) lines.push('Kalah. Token yang sudah dipakai tidak kembali.');
-
-    lines.push('', formatWallet(user));
-    return ctx.reply(lines.join('\n'));
+      lines.push('', formatWallet(user));
+      await ctx.reply(lines.join('\n'));
+    });
   }
 };

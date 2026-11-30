@@ -7,6 +7,7 @@ export default {
   aliases: ['toimage', 'img'],
   description: 'Ubah sticker jadi gambar (frame pertama untuk sticker animasi)',
   usage: '(balas sticker)',
+  tokenCost: 1,
   cooldown: 5,
 
   async execute(ctx) {

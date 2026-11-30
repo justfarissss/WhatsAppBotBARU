@@ -6,6 +6,7 @@ export default {
   aliases: ['ytmp3', 'song'],
   description: 'Download audio MP3 dari link YouTube/sosial media atau judul lagu',
   usage: '<link atau judul>',
+  tokenCost: 1,
   cooldown: 30,
 
   async execute(ctx) {

@@ -64,6 +64,32 @@ export function createEconomy({ repo, config }) {
       touch(user);
     },
 
+    // Taruhan: uang dipotong dulu sebelum game berjalan.
+    placeBet(user, amount) {
+      if (user.god) return true;
+      if (!Number.isSafeInteger(amount) || amount <= 0 || user.money < amount) return false;
+      user.money -= amount;
+      touch(user);
+      return true;
+    },
+
+    refundBet(user, amount) {
+      if (user.god) return;
+      user.money += amount;
+      touch(user);
+    },
+
+    // Payout = taruhan × kelipatan. Kalah membayar 0.
+    payout(user, amount, multiplier) {
+      if (user.god) return 0;
+      const won = Math.max(0, Math.floor(amount * multiplier));
+      if (won > 0) {
+        user.money += won;
+        touch(user);
+      }
+      return won;
+    },
+
     claimDaily(user) {
       if (!user.god) {
         const now = Date.now();

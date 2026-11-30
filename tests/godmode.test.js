@@ -46,12 +46,12 @@ async function setup(t) {
 test('mode god: auto-register, token tidak berkurang, cooldown tidak aktif, daily selalu berhasil', async (t) => {
   const { app, send, last } = await setup(t);
 
-  await send('.slot');
+  await send('.slot 1000');
   assert.match(last(), /SLOT MACHINE/);
   assert.equal(app.repo.get(GOD).tokens, 0, 'god tidak memakai token (auto-created dengan 0, tapi tampil unlimited)');
 
   // Tidak ada cooldown: panggil slot dua kali berturut-turut.
-  await send('.slot');
+  await send('.slot 1000');
   assert.match(last(), /SLOT MACHINE/);
 
   // Daily selalu berhasil.
@@ -65,13 +65,13 @@ test('mode god: auto-register, token tidak berkurang, cooldown tidak aktif, dail
   assert.match(last(), /∞ \(mode god\)/);
 
   // Token game tidak habis meski 0.
-  await send('.coinflip kepala');
+  await send('.coinflip 1000 kepala');
   assert.match(last(), /COIN FLIP/);
 });
 
 test('mode god: uang tidak bertambah di DB tapi tampil unlimited di wallet', async (t) => {
   const { app, send, last } = await setup(t);
-  await send('.slot');
+  await send('.slot 1000');
   const walletLine = last().split('\n').find((line) => line.includes('Uang:'));
   assert.match(walletLine, /∞/);
 });

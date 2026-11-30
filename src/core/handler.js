@@ -50,8 +50,10 @@ export async function handleMessage(app, msg) {
     });
   }
 
+  // XP HANYA untuk chat grup nyata. DM tidak pernah mendapat XP.
   if (isGroup && user && !msg.key.fromMe) {
-    await gainXp(app, { jid, user, sender }).catch((error) => logger.error('Gagal memproses XP:', error));
+    const spam = app.spamGuard.mark(jid, sender.userId);
+    await gainXp(app, { jid, user, sender, spam }).catch((error) => logger.error('Gagal memproses XP:', error));
   }
 
   const awaitKey = `${jid}|${sender.userId}`;
@@ -139,7 +141,13 @@ async function runCommand(app, ctx) {
   if (!ctx.isGod) {
     const left = app.cooldowns.remaining(cooldownKey);
     if (left > 0) {
-      return reply(`⏳ Tunggu ${Math.ceil(left / 1000)} detik lagi sebelum memakai *${prefix}${command.name}*.`);
+      // Pesan cooldown cukup sekali per user + command dalam satu masa tunggu.
+      if (app.cooldowns.hasNotice(cooldownKey)) return;
+      app.cooldowns.markNotice(cooldownKey);
+      return reply(
+        `⏳ Tunggu ${Math.ceil(left / 1000)} detik lagi sebelum memakai *${prefix}${command.name}*.\n` +
+        `(pesan ini hanya dikirim sekali sampai cooldown habis)`
+      );
     }
   }
 

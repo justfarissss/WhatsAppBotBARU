@@ -11,6 +11,7 @@ export default {
   aliases: ['saudio', 'soundsticker'],
   description: 'Buat sticker dengan suara (sound sticker ala WhatsApp baru)',
   usage: '(gambar/video/sticker + audio)',
+  tokenCost: 1,
   cooldown: 15,
 
   async execute(ctx) {

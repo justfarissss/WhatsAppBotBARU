@@ -4,6 +4,7 @@ import { CooldownStore } from './core/cooldown.js';
 import { MessageStore } from './core/messageStore.js';
 import { CommandRegistry } from './core/registry.js';
 import { createRepository } from './database/index.js';
+import { SpamGuard } from './services/antispam.js';
 import { createEconomy } from './services/economy.js';
 
 export async function createApp({ config, logger, autoFlush = true }) {
@@ -15,6 +16,7 @@ export async function createApp({ config, logger, autoFlush = true }) {
     baileysLogger: pino({ level: config.baileysLogLevel }),
     repo,
     economy: createEconomy({ repo, config }),
+    spamGuard: new SpamGuard(),
     registry: new CommandRegistry({ dir: config.commandsDir, logger }),
     cooldowns: new CooldownStore(),
     awaiting: new AwaitingStore(60000),

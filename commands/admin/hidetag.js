@@ -1,10 +1,11 @@
 import { UserError } from '../../src/core/errors.js';
 import { getText } from '../../src/core/messages.js';
+import { withMentionAll } from '../../src/core/mentions.js';
 
 export default {
   name: 'hidetag',
   aliases: ['h', 'hidden'],
-  description: 'Tag semua anggota tanpa menampilkan daftar',
+  description: 'Tag semua anggota tanpa menampilkan daftar (@all native)',
   usage: '<pesan>',
   groupOnly: true,
   adminOnly: true,
@@ -14,7 +15,7 @@ export default {
     const text = ctx.argText || (ctx.quoted ? getText(ctx.quoted.message) : '');
     if (!text.trim()) throw new UserError(`Tulis pesannya. Contoh: ${ctx.config.prefix}hidetag halo semua`);
 
-    const mentions = ctx.groupMeta.participants.map((participant) => participant.id);
-    await ctx.send({ text, mentions }, { quoted: ctx.msg });
+    // @all ditambahkan secara native, jadi tidak perlu mencantumkan ratusan JID manual.
+    await ctx.send(withMentionAll(text), { quoted: ctx.msg });
   }
 };

@@ -1,9 +1,9 @@
-import { displayNumber } from '../../src/core/identity.js';
+import { participantLabel, withMentionAll } from '../../src/core/mentions.js';
 
 export default {
   name: 'tagall',
   aliases: ['everyone', 'tag'],
-  description: 'Tag semua anggota dengan daftar nomor',
+  description: 'Tag semua anggota (daftar nama + @all native)',
   usage: '[pesan]',
   groupOnly: true,
   adminOnly: true,
@@ -11,15 +11,11 @@ export default {
 
   async execute(ctx) {
     const participants = ctx.groupMeta.participants;
-    const lines = participants.map((participant, index) => {
-      const number = displayNumber(participant.phoneNumber || participant.id);
-      return `${index + 1}. @${number}`;
-    });
+    const lines = participants.map((participant, index) => `${index + 1}. ${participantLabel(participant)}`);
 
     const header = ctx.argText ? `📢 *${ctx.argText}*\n` : '📢 *TAG ALL*\n';
-    await ctx.send({
-      text: `${header}\n${lines.join('\n')}`,
-      mentions: participants.map((participant) => participant.id)
-    }, { quoted: ctx.msg });
+    const content = withMentionAll(`${header}\n${lines.join('\n')}`);
+
+    await ctx.send(content, { quoted: ctx.msg });
   }
 };

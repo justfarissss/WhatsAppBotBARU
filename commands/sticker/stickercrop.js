@@ -7,6 +7,7 @@ export default {
   aliases: ['scrop', 'stikercrop'],
   description: 'Sticker dipotong penuh (tanpa area kosong)',
   usage: '(kirim/balas gambar, video, atau GIF)',
+  tokenCost: 1,
   cooldown: 5,
 
   async execute(ctx) {

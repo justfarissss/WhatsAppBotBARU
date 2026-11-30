@@ -94,12 +94,12 @@ async function setup(t, { botIsAdmin = true } = {}) {
 
 test('user belum terdaftar ditolak untuk command berbayar', async (t) => {
   const { app, send, lastText } = await setup(t);
-  await send(MEMBER, '.slot');
+  await send(MEMBER, '.slot 1000');
   assert.match(lastText(), /belum terdaftar/);
   assert.equal(app.repo.all().length, 0);
 });
 
-test('daftar memberi 50 token, dan setiap command memotong 1 token', async (t) => {
+test('daftar memberi 50 token; command info gratis, game/sticker/download memotong 1 token', async (t) => {
   const { app, send, lastText } = await setup(t);
 
   await send(MEMBER, '.daftar');
@@ -107,9 +107,17 @@ test('daftar memberi 50 token, dan setiap command memotong 1 token', async (t) =
   assert.equal(app.repo.get(MEMBER).tokens, 50);
   assert.equal(app.repo.get(MEMBER).number, MEMBER);
 
+  await send(MEMBER, '.menu');
+  assert.match(lastText(), /KM STUDIO/);
+  assert.equal(app.repo.get(MEMBER).tokens, 50);
+
   await send(MEMBER, '.profil');
+  assert.equal(app.repo.get(MEMBER).tokens, 50);
+  assert.match(lastText(), /Token: 50/);
+
+  app.economy.addMoney(app.repo.get(MEMBER), 50000);
+  await send(MEMBER, '.slot 1000');
   assert.equal(app.repo.get(MEMBER).tokens, 49);
-  assert.match(lastText(), /Token: 49/);
 });
 
 test('daily gratis, token dan uang bertambah, dan hanya bisa sekali per 24 jam', async (t) => {
@@ -128,18 +136,35 @@ test('daily gratis, token dan uang bertambah, dan hanya bisa sekali per 24 jam',
   assert.equal(app.repo.get(MEMBER).tokens, 60);
 });
 
-test('cooldown per command mencegah pemakaian beruntun', async (t) => {
-  const { app, send, lastText } = await setup(t);
+test('cooldown per command mencegah pemakaian beruntun dan spam balasan', async (t) => {
+  const { app, state, send, lastText } = await setup(t);
   await send(MEMBER, '.daftar');
+  app.economy.addMoney(app.repo.get(MEMBER), 50000);
 
-  await send(MEMBER, '.slot');
+  await send(MEMBER, '.slot 1000');
   const afterFirst = app.repo.get(MEMBER).tokens;
   assert.equal(afterFirst, 49);
   assert.match(lastText(), /SLOT MACHINE/);
 
-  await send(MEMBER, '.slot');
+  // Percobaan pertama saat masih cooldown: dapat satu pesan penjelasan.
+  await send(MEMBER, '.slot 1000');
   assert.match(lastText(), /Tunggu \d+ detik/);
+  assert.match(lastText(), /hanya dikirim sekali/);
+  const countAfterNotice = state.sent.length;
   assert.equal(app.repo.get(MEMBER).tokens, afterFirst, 'command yang kena cooldown tidak boleh memotong token');
+
+  // Percobaan berikutnya dalam masa cooldown yang sama: bot diam (tidak mengirim balasan).
+  await send(MEMBER, '.slot 1000');
+  await send(MEMBER, '.slot 1000');
+  assert.equal(state.sent.length, countAfterNotice, 'balasan cooldown tidak boleh dikirim berulang');
+  assert.equal(app.repo.get(MEMBER).tokens, afterFirst);
+
+  // Setelah cooldown diakhiri, command bisa dipakai lagi dan pengingat direset.
+  app.cooldowns.clear(`slot:${MEMBER}`);
+  await send(MEMBER, '.slot 1000');
+  assert.match(lastText(), /SLOT MACHINE/);
+  await send(MEMBER, '.slot 1000');
+  assert.match(lastText(), /hanya dikirim sekali/);
 });
 
 test('token habis menghentikan command berbayar', async (t) => {
@@ -155,13 +180,14 @@ test('token habis menghentikan command berbayar', async (t) => {
 test('error pemakaian mengembalikan token dan tidak mengunci cooldown', async (t) => {
   const { app, send, lastText } = await setup(t);
   await send(MEMBER, '.daftar');
+  app.economy.addMoney(app.repo.get(MEMBER), 50000);
   const before = app.repo.get(MEMBER).tokens;
 
-  await send(MEMBER, '.coinflip');
+  await send(MEMBER, '.coinflip 1000');
   assert.match(lastText(), /Pilih \*kepala\* atau \*ekor\*/);
   assert.equal(app.repo.get(MEMBER).tokens, before, 'token harus dikembalikan');
 
-  await send(MEMBER, '.coinflip ekor');
+  await send(MEMBER, '.coinflip 1000 ekor');
   assert.doesNotMatch(lastText(), /Tunggu/, 'cooldown harus sudah dibatalkan oleh error');
   assert.match(lastText(), /COIN FLIP/);
 });
@@ -187,8 +213,9 @@ test('command admin grup: member ditolak, admin boleh hidetag ke semua anggota',
   await send(ADMIN, '.hidetag halo semua', { group: true });
   const hidetag = state.sent.at(-1);
   assert.equal(hidetag.jid, GROUP);
-  assert.equal(hidetag.content.text, 'halo semua');
-  assert.equal(hidetag.content.mentions.length, 4);
+  assert.match(hidetag.content.text, /halo semua/);
+  assert.match(hidetag.content.text, /@all/);
+  assert.equal(hidetag.content.mentionAll, true);
 });
 
 test('infogrup dan tagall membaca metadata grup yang benar', async (t) => {
@@ -203,7 +230,11 @@ test('infogrup dan tagall membaca metadata grup yang benar', async (t) => {
   await send(ADMIN, '.daftar', { group: true });
   await send(ADMIN, '.tagall', { group: true });
   assert.match(lastText(), /TAG ALL/);
-  assert.equal(state.sent.at(-1).content.mentions.length, 4);
+  const tagall = state.sent.at(-1).content;
+  assert.equal(tagall.mentionAll, true);
+  assert.match(tagall.text, /@all/);
+  assert.match(tagall.text, /1\./);
+  assert.match(tagall.text, /4\./);
 });
 
 test('aksi grup butuh bot menjadi admin', async (t) => {
@@ -276,6 +307,30 @@ test('XP bertambah saat chat di grup, dengan cooldown', async (t) => {
 
   await send(MEMBER, 'halo lagi', { group: true });
   assert.equal(app.repo.get(MEMBER).xp, afterFirst, 'XP tidak boleh bertambah di dalam cooldown');
+});
+
+test('spam di grup tidak mendapat XP; DM tidak pernah mendapat XP', async (t) => {
+  const { app, send } = await setup(t);
+  await send(MEMBER, '.daftar', { group: true });
+  const user = app.repo.get(MEMBER);
+
+  for (let index = 0; index < 5; index += 1) {
+    user.lastXpAt = 0; // isolasi dari cooldown XP, yang diuji terpisah
+    await send(MEMBER, `pesan ${index}`, { group: true });
+  }
+  const beforeSpam = user.xp;
+
+  user.lastXpAt = 0;
+  await send(MEMBER, 'spam terakhir', { group: true });
+  assert.equal(user.xp, beforeSpam, 'user yang spam tidak boleh mendapat XP');
+
+  await send(MEMBER, '.daftar');
+  const dmUser = app.repo.get(MEMBER);
+  for (let index = 0; index < 5; index += 1) {
+    dmUser.lastXpAt = 0;
+    await send(MEMBER, `dm ${index}`);
+  }
+  assert.equal(dmUser.xp, beforeSpam, 'DM tidak boleh menambah XP');
 });
 
 test('chat privat dengan command tidak dikenal dijawab, di grup diam', async (t) => {

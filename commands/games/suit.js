@@ -1,35 +1,41 @@
 import { UserError } from '../../src/core/errors.js';
-import { playSuit, REWARDS, SUIT_CHOICES } from '../../src/services/games.js';
+import { parseBet, withBet } from '../../src/services/bet.js';
+import { playSuit, SUIT_CHOICES } from '../../src/services/games.js';
 import { formatNumber, formatWallet } from '../../src/utils/format.js';
 
-const RESULT_TEXT = {
-  menang: (money) => `🎉 Kamu menang! +${formatNumber(money)} uang`,
-  seri: () => '🤝 Seri. Tidak ada uang yang didapat.',
-  kalah: () => '😢 Kamu kalah. Tidak ada uang yang didapat.'
+const VERDICT = {
+  menang: (money, mul) => `🎉 Kamu menang! +${formatNumber(money)} uang (×${mul})`,
+  seri: () => '🤝 Seri. Taruhan kembali.',
+  kalah: () => '😢 Kamu kalah. Taruhan hangus.'
 };
 
 export default {
   name: 'suit',
   aliases: ['rps'],
-  description: 'Suit batu gunting kertas melawan bot',
-  usage: '<batu|gunting|kertas>',
+  description: 'Suit melawan bot (menang ×2,5; seri uang kembali)',
+  usage: '<jumlah|all> <batu|gunting|kertas>',
+  tokenCost: 1,
   cooldown: 5,
 
-  execute(ctx) {
-    const choice = ctx.args[0]?.toLowerCase();
+  async execute(ctx) {
+    const choice = ctx.args[1]?.toLowerCase();
     if (!SUIT_CHOICES.includes(choice)) {
-      throw new UserError(`Pilih *batu*, *gunting*, atau *kertas*. Contoh: ${ctx.config.prefix}suit batu`);
+      throw new UserError(`Pilih *batu*, *gunting*, atau *kertas*. Contoh: ${ctx.config.prefix}suit 1000 batu`);
     }
+    const bet = parseBet(ctx, ctx.args[0]);
 
-    const result = playSuit(choice);
-    if (result.money) ctx.economy.addMoney(ctx.user, result.money);
+    await withBet(ctx, bet, async () => {
+      const result = playSuit(choice);
+      const won = ctx.economy.payout(ctx.user, bet, result.multiplier);
 
-    return ctx.reply(
-      `✊✋✌️ *SUIT*\n` +
-      `Kamu: ${choice}\n` +
-      `Bot: ${result.botChoice}\n\n` +
-      `${RESULT_TEXT[result.result](REWARDS.suit)}\n\n` +
-      formatWallet(ctx.user)
-    );
+      await ctx.reply(
+        `✊✋✌️ *SUIT*\n` +
+        `💵 Taruhan: ${formatNumber(bet)}\n` +
+        `Kamu: ${choice}\n` +
+        `Bot: ${result.botChoice}\n\n` +
+        `${VERDICT[result.result](won, result.multiplier)}\n\n` +
+        formatWallet(ctx.user)
+      );
+    });
   }
 };

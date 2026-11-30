@@ -7,7 +7,7 @@ const DEFAULTS = {
   description: '',
   usage: '',
   cooldown: 3,
-  tokenCost: 1,
+  tokenCost: 0,
   requireRegister: true,
   groupOnly: false,
   privateOnly: false,

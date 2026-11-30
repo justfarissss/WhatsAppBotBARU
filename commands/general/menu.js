@@ -35,7 +35,8 @@ export default {
     const lines = [
       `╭─〔 🤖 *${botName.toUpperCase()}* 〕`,
       `│ Prefix: *${prefix}*`,
-      `│ Setiap command memakai *1 token*`,
+      `│ Gratis: menu, daftar, daily, profil, admin, owner`,
+      `│ 1 token: game, download, sticker`,
       `│ Daftar dulu: *${prefix}daftar* (dapat ${economy.startTokens} token)`,
       `│ Token harian: *${prefix}daily*`,
       '╰────────────'
