@@ -233,8 +233,12 @@ Prefix default `.`. Angka "Cooldown" adalah jeda per user untuk command tersebut
 
 | Command | Alias | Fungsi |
 |---|---|---|
-| `addtoken <@user\|nomor> <jumlah>` | givetoken | Tambah/kurangi token |
-| `addmoney <@user\|nomor> <jumlah>` | givemoney | Tambah/kurangi uang |
+| `addtoken <@user\|nomor> <jumlah>` | givetoken | Tambah atau kurangi token |
+| `removetoken <@user\|nomor> <jumlah>` | kurangtoken, taketoken | Kurangi token user |
+| `settoken <@user\|nomor> <jumlah>` | settokens | Set token user ke nilai tertentu |
+| `addmoney <@user\|nomor> <jumlah>` | givemoney | Tambah atau kurangi uang |
+| `removemoney <@user\|nomor> <jumlah>` | kuranguang, takeuang | Kurangi uang user |
+| `setmoney <@user\|nomor> <jumlah>` | setuang | Set uang user ke nilai tertentu |
 | `addach <@user\|nomor> <nama>` | giveach | Beri achievement manual (kode `hoki` atau nama bebas) |
 | `delach <@user\|nomor> <nama>` | removeach | Hapus achievement |
 | `backup` | simpan | Simpan database sekarang |
