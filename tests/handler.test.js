@@ -256,6 +256,15 @@ test('admin bisa mengeluarkan anggota lewat mention', async (t) => {
   assert.match(lastText(), /1 anggota dikeluarkan/);
 });
 
+test('menu user biasa menyembunyikan command khusus owner', async (t) => {
+  const { send, lastText } = await setup(t);
+  await send(MEMBER, '.daftar');
+  await send(MEMBER, '.menu');
+  assert.match(lastText(), /KM STUDIO/);
+  assert.match(lastText(), /MENU GAME/);
+  assert.doesNotMatch(lastText(), /ownermenu|serverinfo|MENU OWNER/);
+});
+
 test('ping menampilkan latensi dalam ms', async (t) => {
   const { send, lastText } = await setup(t);
   await send(MEMBER, '.daftar');

@@ -140,11 +140,30 @@ Prefix default `.`. Angka "Cooldown" adalah jeda per user untuk command tersebut
 
 | Command | Alias | Fungsi | Cooldown |
 |---|---|---|---|
-| `menu` | help, bantuan, m | Daftar command | 3s |
+| `menu` | help, bantuan, m | Daftar semua command (tampilan box) | 3s |
+| `ownermenu` | menuowner, owner | Menu khusus owner | 3s |
+| `adminmenu` | menuadmin | Menu admin grup | 3s |
+| `groupmenu` | menugrup | Menu manajemen grup | 3s |
+| `gamesmenu` | menugame, gamemenu | Menu game | 3s |
+| `stickermenu` | menusticker | Menu sticker | 3s |
+| `downloadmenu` | menudownload | Menu download | 3s |
+| `ekonomimenu` | menuekonomi, coinmenu | Menu ekonomi & token | 3s |
+| `othermenu` | menuother, miscmenu | Menu umum lainnya | 3s |
 | `daftar` | register, reg | Daftar akun, dapat 50 token | 3s |
 | `profil` | profile, me, saldo, balance | Lihat profil, level, token, uang, achievement | 3s |
 | `setnama <nama>` | setusername, namaku | Ubah nama profil | 5s |
 | `ping` | status | Cek bot aktif + latensi (ms) + uptime | 3s |
+
+> **Tampilan pesan:** semua balasan teks command dibungkus kerangka profesional otomatis:
+> ```
+> ╔══✪〘 NAMA COMMAND 〙✪══
+> ║
+> ╠➥ baris pertama
+> ╠➥ baris kedua
+> ║
+> ╚═〘 KM STUDIO 〙
+> ```
+> Format ini diterapkan pusat di `src/utils/presentation.js`, jadi command baru otomatis ikut rapi tanpa perlu diatur manual.
 
 **Ekonomi**
 

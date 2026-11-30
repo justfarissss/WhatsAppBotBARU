@@ -3,6 +3,7 @@ import { UserError } from './errors.js';
 import { findParticipant, getBotIds, isAdminParticipant, resolveSender } from './identity.js';
 import { describeMedia, getMentionedJids, getQuoted, getText } from './messages.js';
 import { sendMessage } from './send.js';
+import { styleText } from '../utils/presentation.js';
 import { gainXp } from '../services/xp.js';
 
 const isIgnoredChat = (jid) => jid === 'status@broadcast' || jid.endsWith('@broadcast') || jid.endsWith('@newsletter');
@@ -83,6 +84,11 @@ export async function handleMessage(app, msg) {
 }
 
 function buildContext(app, { msg, jid, isGroup, sender, user, isOwner, isGod, command, name, args }) {
+  const decorate = (content) => {
+    const value = toContent(content);
+    return typeof value === 'string' ? styleText(value, command) : value;
+  };
+
   return {
     app,
     sock: app.sock,
@@ -107,8 +113,8 @@ function buildContext(app, { msg, jid, isGroup, sender, user, isOwner, isGod, co
     groupMeta: null,
     isGroupAdmin: false,
     isBotAdmin: false,
-    reply: (content, options = {}) => sendMessage(app, jid, toContent(content), { quoted: msg, ...options }),
-    send: (content, options = {}) => sendMessage(app, jid, content, options)
+    reply: (content, options = {}) => sendMessage(app, jid, decorate(content), { quoted: msg, ...options }),
+    send: (content, options = {}) => sendMessage(app, jid, decorate(content), options)
   };
 }
 
