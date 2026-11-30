@@ -256,6 +256,20 @@ test('admin bisa mengeluarkan anggota lewat mention', async (t) => {
   assert.match(lastText(), /1 anggota dikeluarkan/);
 });
 
+test('ping menampilkan latensi dalam ms', async (t) => {
+  const { send, lastText } = await setup(t);
+  await send(MEMBER, '.daftar');
+  await send(MEMBER, '.ping');
+  assert.match(lastText(), /Latensi: \d+ ms/);
+  assert.match(lastText(), /Waktu proses: [\d.]+ ms/);
+});
+
+test('serverinfo hanya untuk owner', async (t) => {
+  const { send, lastText } = await setup(t);
+  await send(MEMBER, '.serverinfo');
+  assert.match(lastText(), /khusus owner bot/);
+});
+
 test('owner-only: user biasa ditolak, owner bisa menambah token', async (t) => {
   const { app, send, lastText } = await setup(t);
   await send(MEMBER, '.daftar');

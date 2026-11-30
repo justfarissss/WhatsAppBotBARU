@@ -14,6 +14,8 @@ import { CommandRegistry } from '../src/core/registry.js';
 import { pickWeighted, rollBetween } from '../src/utils/random.js';
 import { formatDuration, formatNumber } from '../src/utils/format.js';
 import { extractInviteCode } from '../commands/owner/joingrup.js';
+import { messageLatencyMs } from '../commands/general/ping.js';
+import { formatSeconds, formatServerInfo } from '../src/services/serverInfo.js';
 import { silentLogger } from './helpers.js';
 
 const fixed = (value) => (max) => Math.min(value, max - 1);
@@ -33,6 +35,45 @@ test('format angka dan durasi', () => {
   assert.equal(formatNumber(1000), '1.000');
   assert.equal(formatNumber(2500000), '2.500.000');
   assert.equal(formatDuration(60 * 60 * 1000 + 60 * 1000), '1 jam 1 menit');
+  assert.equal(formatSeconds(3600), '1j 0d');
+  assert.equal(formatSeconds(90061), '1h 1j 1m 1d');
+});
+
+test('latensi pesan ping dihitung dari timestamp serta format server info', () => {
+  assert.equal(messageLatencyMs({ messageTimestamp: 0 }), 0);
+  const now = Math.floor(Date.now() / 1000) - 2;
+  const latency = messageLatencyMs({ messageTimestamp: now });
+  assert.ok(latency >= 2000 && latency < 3000, `latensi: ${latency}`);
+
+  const text = formatServerInfo({
+    os: 'Ubuntu 24.04 LTS',
+    kernel: 'Linux 6.8.0',
+    hostname: 'kmstudio',
+    arch: 'x64',
+    platform: 'linux',
+    node: 'v24.22.1',
+    npm: '11.0.0',
+    uptimeServer: '3j 2m',
+    loadAverage: '0.10, 0.20, 0.30',
+    cpu: 'Intel Xeon — 8 core',
+    memory: '16.000 MB total',
+    memoryDetail: 'Mem: 16G',
+    disk: '/dev/sda1 200G 50% /',
+    ipLocal: '172.17.0.2',
+    ipPublic: '1.2.3.4',
+    ping: '12.3 ms',
+    docker: 'Docker 27.0',
+    compose: 'v2.30',
+    botUptime: '1j',
+    database: 'firebase',
+    commands: 43,
+    pid: 123
+  });
+  assert.match(text, /SERVER INFO — KM Studio/);
+  assert.match(text, /Ubuntu 24\.04 LTS/);
+  assert.match(text, /12\.3 ms/);
+  assert.match(text, /1\.2\.3\.4/);
+  assert.match(text, /Docker 27\.0/);
 });
 
 test('tabel slot berjumlah 1000 dan jackpot adalah yang paling langka', () => {
@@ -226,11 +267,13 @@ test('registry: memuat semua command, nama unik, dan melewati file yang rusak', 
 
   const names = commands.map((command) => command.name);
   assert.equal(new Set(names).size, names.length, 'nama command harus unik');
-  for (const required of ['daftar', 'menu', 'slot', 'blackjack', 'mines', 'lottery', 'sticker', 'stickeraudio', 'mp3', 'kick', 'addtoken', 'joingrup']) {
+  for (const required of ['daftar', 'menu', 'slot', 'blackjack', 'mines', 'lottery', 'sticker', 'stickeraudio', 'mp3', 'kick', 'addtoken', 'joingrup', 'serverinfo']) {
     assert.ok(real.get(required), `command ${required} harus ada`);
   }
   assert.equal(real.get('joingrup').ownerOnly, true);
   assert.equal(real.get('joingrup').requireRegister, false);
+  assert.equal(real.get('serverinfo').ownerOnly, true);
+  assert.equal(real.get('serverinfo').tokenCost, 0);
   assert.equal(real.get('cf').name, 'coinflip');
   assert.equal(real.get('menu').tokenCost, 0);
   assert.equal(real.get('profil').tokenCost, 0);

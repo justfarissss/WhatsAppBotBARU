@@ -31,7 +31,7 @@ Fitur utama: sticker biasa / GIF / crop / sticker suara, download MP3, game deng
 - **Game pakai uang (bet)**: semua game mengharuskan taruhan; uang dipotong dulu, kalau menang dibayar `taruhan × kelipatan`. Tersedia slot, coinflip, dadu, suit, roulette, blackjack, mines, dan lottery dengan tingkat kesulitan berbeda. Uang hasil menang bisa ditukar menjadi token.
 - **Achievement**: "Hoki" didapat dari jackpot slot. Achievement lain bisa ditambahkan manual oleh owner.
 - **Admin grup**: tagall, hidetag, kick, add, promote, demote, buka/tutup grup, ubah nama & deskripsi, link grup, reset link, dan info grup.
-- **Owner**: tambah/kurangi token & uang, beri/hapus achievement, backup database, dan reload command tanpa restart.
+- **Owner**: tambah/kurangi token & uang, beri/hapus achievement, backup database, reload command tanpa restart, join grup via invite, dan cek spesifikasi server lengkap (`.serverinfo`).
 - **Mode god**: nomor di `GOD_MODE_NUMBERS` (default `6285179700030`) memakai bot tanpa potong token, tanpa cooldown, tanpa registrasi, dan uang/token tampil unlimited (∞). Cocok untuk pemilik bot.
 - **Cooldown** per command, dan hanya user terdaftar yang bisa memakai command.
 - **Database**: file JSON lokal (untuk testing) atau Firebase Firestore (produksi / backup).
@@ -144,7 +144,7 @@ Prefix default `.`. Angka "Cooldown" adalah jeda per user untuk command tersebut
 | `daftar` | register, reg | Daftar akun, dapat 50 token | 3s |
 | `profil` | profile, me, saldo, balance | Lihat profil, level, token, uang, achievement | 3s |
 | `setnama <nama>` | setusername, namaku | Ubah nama profil | 5s |
-| `ping` | status | Cek bot aktif | 3s |
+| `ping` | status | Cek bot aktif + latensi (ms) + uptime | 3s |
 
 **Ekonomi**
 
@@ -207,6 +207,7 @@ Prefix default `.`. Angka "Cooldown" adalah jeda per user untuk command tersebut
 | `delach <@user\|nomor> <nama>` | removeach | Hapus achievement |
 | `backup` | simpan | Simpan database sekarang |
 | `reload` | muatulang | Muat ulang semua command tanpa restart |
+| `serverinfo` | server, sysinfo, spec, infoserver | Spesifikasi lengkap server Ubuntu (OS, kernel, CPU, RAM, disk, IP, ping, Docker, Node, dll) |
 | `joingrup <link/kode>` | join, joingroup, gabunggrup | Gabung ke grup via link/kode invite, atau balas pesan undangan grup |
 
 ---
