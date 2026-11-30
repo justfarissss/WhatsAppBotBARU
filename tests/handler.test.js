@@ -261,7 +261,8 @@ test('menu user biasa menyembunyikan command khusus owner', async (t) => {
   await send(MEMBER, '.daftar');
   await send(MEMBER, '.menu');
   assert.match(lastText(), /KM STUDIO/);
-  assert.match(lastText(), /MENU GAME/);
+  assert.match(lastText(), /DAFTAR MENU/);
+  assert.match(lastText(), /gamesmenu/);
   assert.doesNotMatch(lastText(), /ownermenu|serverinfo|MENU OWNER/);
 });
 

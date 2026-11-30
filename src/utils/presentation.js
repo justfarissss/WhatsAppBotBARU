@@ -55,21 +55,29 @@ export function section(title, lines, icon = '✪') {
   ].join('\n');
 }
 
-export function buildMenuText({ sections, prefix, isOwner }) {
-  const header = [
-    `╔══✪〘 ${BRAND} 〙✪══`,
-    '║',
-    `╠➥ 🤖 *${BRAND}* — WhatsApp Bot`,
-    `╠➥ CREATOR : ${CREATOR}`,
-    `╠➥ wa.me/${CREATOR_WA}`,
-    `╠➥ Prefix: *${prefix}*`,
-    '╠➥ Gratis: menu, daftar, daily, profil, admin, owner',
-    '╠➥ 1 token: game, download, sticker',
-    '║'
-  ];
+export function buildMenuText({ sections, prefix, compact = true } = {}) {
+  const header = compact
+    ? [
+        `╔══✪〘 ${BRAND} 〙✪══`,
+        '║',
+        `╠➥ Creator: ${CREATOR} • wa.me/${CREATOR_WA}`,
+        `╠➥ Prefix: *${prefix}*`,
+        '╠➥ Token 1: game/download/sticker',
+        '║'
+      ]
+    : [
+        `╔══✪〘 ${BRAND} 〙✪══`,
+        '║',
+        `╠➥ 🤖 *${BRAND}* — WhatsApp Bot`,
+        `╠➥ CREATOR : ${CREATOR}`,
+        `╠➥ wa.me/${CREATOR_WA}`,
+        `╠➥ Prefix: *${prefix}*`,
+        '║'
+      ];
 
   const body = sections.flatMap(({ title, commands, icon }) => {
     const lines = commands.map((command) => {
+      if (compact) return `*${prefix}${command.name}*`;
       const usage = command.usage ? ` ${command.usage}` : '';
       const description = command.description ? ` — ${command.description}` : '';
       return `*${prefix}${command.name}${usage}*${description}`;

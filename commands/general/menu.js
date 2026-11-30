@@ -1,4 +1,4 @@
-import { buildMenuText, CATEGORY_ICONS, CATEGORY_TITLES } from '../../src/utils/presentation.js';
+import { buildMenuText } from '../../src/utils/presentation.js';
 
 export default {
   name: 'menu',
@@ -9,29 +9,22 @@ export default {
   cooldown: 3,
 
   execute(ctx) {
-    const visible = ctx.registry
-      .all()
-      .filter((command) => ctx.isOwner || (!command.ownerOnly && command.category !== 'owner'));
-    const groups = new Map();
+    const commands = ctx.registry.all().filter((command) => ctx.isOwner || !command.ownerOnly);
 
-    for (const command of visible) {
-      if (!groups.has(command.category)) groups.set(command.category, []);
-      groups.get(command.category).push(command);
-    }
+    const start = commands.filter((command) => ['daftar', 'daily', 'profil'].includes(command.name));
+    const menus = commands
+      .filter((command) => command.name === 'menu' || command.name.endsWith('menu'))
+      .sort((a, b) => a.name.localeCompare(b.name));
 
-    const order = ['general', 'economy', 'games', 'sticker', 'download', 'admin', 'owner'];
-    const categories = [
-      ...order.filter((category) => groups.has(category)),
-      ...[...groups.keys()].filter((category) => !order.includes(category))
-    ];
+    const text = buildMenuText({
+      sections: [
+        { title: 'MULAI', icon: '🚀', commands: start },
+        { title: 'DAFTAR MENU', icon: '📜', commands: menus }
+      ],
+      prefix: ctx.config.prefix,
+      compact: true
+    });
 
-    const sections = categories.map((category) => ({
-      title: CATEGORY_TITLES[category] || `MENU ${category.toUpperCase()}`,
-      icon: CATEGORY_ICONS[category] || '✪',
-      commands: groups.get(category).sort((a, b) => a.name.localeCompare(b.name))
-    }));
-
-    const text = buildMenuText({ sections, prefix: ctx.config.prefix, isOwner: ctx.isOwner });
     return ctx.reply(text);
   }
 };
