@@ -238,6 +238,33 @@ test('owner-only: user biasa ditolak, owner bisa menambah token', async (t) => {
   assert.equal(app.repo.get(MEMBER).tokens, 55);
 });
 
+test('joingrup khusus owner dan memakai kode undangan', async (t) => {
+  const { app, state, send, lastText } = await setup(t);
+  state.joined = null;
+  app.sock.groupGetInviteInfo = async () => ({ subject: 'Grup Baru' });
+  app.sock.groupAcceptInvite = async (code) => {
+    state.joined = code;
+    return '120363999999999999@g.us';
+  };
+
+  await send(MEMBER, '.joingrup https://chat.whatsapp.com/INVITE123');
+  assert.match(lastText(), /khusus owner bot/);
+  assert.equal(state.joined, null);
+
+  await send(OWNER, '.joingrup https://chat.whatsapp.com/INVITE123');
+  assert.equal(state.joined, 'INVITE123');
+  assert.match(lastText(), /Berhasil gabung ke grup/);
+  assert.match(lastText(), /Grup Baru/);
+
+  app.sock.groupAcceptInvite = async () => {
+    throw new Error('already-exists');
+  };
+  app.cooldowns.clear(`joingrup:${OWNER}`);
+  await send(OWNER, '.joingrup https://chat.whatsapp.com/INVITE123');
+  assert.match(lastText(), /sudah menjadi anggota grup/);
+  assert.match(lastText(), /Grup Baru/);
+});
+
 test('XP bertambah saat chat di grup, dengan cooldown', async (t) => {
   const { app, send } = await setup(t);
   await send(MEMBER, '.daftar', { group: true });

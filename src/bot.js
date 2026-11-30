@@ -16,6 +16,8 @@ export async function startBot(app) {
   const { config, logger } = app;
   let stopping = false;
   let reconnectScheduled = false;
+  let currentSaveCreds = null;
+  const pendingWrites = new Set();
 
   installSoundStickerEncoder();
 
@@ -37,7 +39,15 @@ export async function startBot(app) {
     });
 
     app.sock = sock;
-    sock.ev.on('creds.update', saveCreds);
+    currentSaveCreds = saveCreds;
+
+    const persistCreds = () => {
+      const task = Promise.resolve(saveCreds())
+        .catch((error) => logger.error('Gagal menyimpan sesi WhatsApp:', error.message));
+      pendingWrites.add(task);
+      task.finally(() => pendingWrites.delete(task));
+    };
+    sock.ev.on('creds.update', persistCreds);
     sock.ev.on('connection.update', (update) => onConnectionUpdate(sock, update));
     sock.ev.on('messages.upsert', ({ messages, type }) => {
       if (type !== 'notify') return;
@@ -101,13 +111,21 @@ export async function startBot(app) {
   async function shutdown(code = 0) {
     if (stopping) return;
     stopping = true;
-    logger.info('Mematikan bot dan menyimpan database...');
+    logger.info('Mematikan bot dan menyimpan sesi + database...');
     try {
-      app.sock?.end?.(undefined);
+      await app.sock?.end?.(undefined);
     } catch {
       // socket sudah tertutup
     }
+
+    // Tunggu semua penulisan kredensial yang masih berjalan, lalu simpan state terakhir.
+    await Promise.allSettled([...pendingWrites]);
+    if (currentSaveCreds) {
+      await currentSaveCreds().catch((error) => logger.error('Gagal menyimpan kredensial terakhir:', error.message));
+    }
+
     await app.repo.stop().catch((error) => logger.error('Gagal menyimpan database saat shutdown:', error.message));
+    logger.info('Selesai. Sesi tersimpan di folder auth/.');
     process.exit(code);
   }
 

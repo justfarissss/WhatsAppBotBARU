@@ -95,8 +95,11 @@ Setelah tersambung, coba di chat pribadi bot:
 .slot
 ```
 
-> Sesi login disimpan di folder `auth/`. Untuk login ulang dengan nomor lain, hapus folder `auth/` lalu jalankan `node .` lagi.
-> Database testing disimpan di `data/users.json`.
+> **Sesi login tersimpan di folder `auth/`.** Setelah scan QR sekali, silakan Ctrl+C lalu jalakan `node .` lagi — **tidak perlu scan QR ulang**. Bot sekarang menunggu semua proses tulis sesi selesai sebelum keluar, jadi aman walaupun Ctrl+C ditekan baru saja setelah scan.
+>
+> QR akan muncul lagi hanya jika: folder `auth/` dihapus, kredensial logout/`connectionReplaced`, atau kamu mengubah `AUTH_DIR` / nomor WhatsApp yang dipakai. **Jangan hapus folder `auth/`** kalau mau tetap login.
+>
+> Database testing disimpan di `data/users.json` (atau di Firestore jika `DB_DRIVER=firebase`).
 
 ---
 
@@ -199,6 +202,7 @@ Prefix default `.`. Angka "Cooldown" adalah jeda per user untuk command tersebut
 | `delach <@user\|nomor> <nama>` | removeach | Hapus achievement |
 | `backup` | simpan | Simpan database sekarang |
 | `reload` | muatulang | Muat ulang semua command tanpa restart |
+| `joingrup <link/kode>` | join, joingroup, gabunggrup | Gabung ke grup via link/kode invite, atau balas pesan undangan grup |
 
 ---
 

@@ -10,6 +10,7 @@ import { colorOf, playCoinflip, playDice, playRoulette, playSlot, playSuit, SLOT
 import { CommandRegistry } from '../src/core/registry.js';
 import { pickWeighted, rollBetween } from '../src/utils/random.js';
 import { formatDuration, formatNumber } from '../src/utils/format.js';
+import { extractInviteCode } from '../commands/owner/joingrup.js';
 import { silentLogger } from './helpers.js';
 
 const fixed = (value) => (max) => Math.min(value, max - 1);
@@ -142,6 +143,15 @@ test('ekonomi: token, daily, tukar, achievement, dan persistensi file lokal', as
   await reloaded.stop();
 });
 
+test('ekstraksi kode undangan grup dari link/kode', () => {
+  assert.equal(extractInviteCode('https://chat.whatsapp.com/ABCD1234xyz'), 'ABCD1234xyz');
+  assert.equal(extractInviteCode('chat.whatsapp.com/invite/ABC-123'), 'ABC-123');
+  assert.equal(extractInviteCode('https://chat.whatsapp.com/ABCD1234?utm_source=test'), 'ABCD1234');
+  assert.equal(extractInviteCode('ABCDEF123456'), 'ABCDEF123456');
+  assert.equal(extractInviteCode(''), null);
+  assert.equal(extractInviteCode('bukan link'), null);
+});
+
 test('registry: memuat semua command, nama unik, dan melewati file yang rusak', async (t) => {
   const real = new CommandRegistry({ dir: baseConfig.commandsDir, logger: silentLogger });
   const commands = await real.load();
@@ -150,9 +160,11 @@ test('registry: memuat semua command, nama unik, dan melewati file yang rusak', 
 
   const names = commands.map((command) => command.name);
   assert.equal(new Set(names).size, names.length, 'nama command harus unik');
-  for (const required of ['daftar', 'menu', 'slot', 'sticker', 'stickeraudio', 'mp3', 'kick', 'addtoken']) {
+  for (const required of ['daftar', 'menu', 'slot', 'sticker', 'stickeraudio', 'mp3', 'kick', 'addtoken', 'joingrup']) {
     assert.ok(real.get(required), `command ${required} harus ada`);
   }
+  assert.equal(real.get('joingrup').ownerOnly, true);
+  assert.equal(real.get('joingrup').requireRegister, false);
   assert.equal(real.get('cf').name, 'coinflip');
   assert.equal(real.get('menu').tokenCost, 0);
   assert.equal(real.get('kick').adminOnly, true);
