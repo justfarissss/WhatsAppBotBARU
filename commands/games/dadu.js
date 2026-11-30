@@ -18,6 +18,7 @@ export default {
       throw new UserError(`Pilih angka 1-6. Contoh: ${ctx.config.prefix}dadu 1000 4`);
     }
     const bet = parseBet(ctx, ctx.args[0]);
+    const beforeMoney = ctx.user.money;
 
     await withBet(ctx, bet, async () => {
       const result = applyPity(ctx, 'dadu', withChoice(playDice(guess), { guess }));
@@ -34,7 +35,7 @@ export default {
         (result.pityForced ? '🍀 Pity aktif! Kemenangan dijamin.\n' : '') +
         (result.pityLosses ? `📉 Kalah beruntun: ${result.pityLosses}\n` : '') +
         `\n` +
-        betReport(ctx, bet, { won, multiplier: result.multiplier, win: result.win }).join('\n') +
+        betReport(ctx, bet, { won, multiplier: result.multiplier, win: result.win, beforeMoney }).join('\n') +
         `\n\n` +
         formatWallet(ctx.user)
       );

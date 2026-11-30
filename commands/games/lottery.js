@@ -25,6 +25,7 @@ export default {
       );
     }
     const bet = parseBet(ctx, ctx.args[0]);
+    const beforeMoney = ctx.user.money;
 
     await withBet(ctx, bet, async () => {
       const result = applyPity(ctx, 'lottery', playLottery(picks));
@@ -43,7 +44,7 @@ export default {
         (result.pityForced ? '🍀 Pity aktif! Kemenangan dijamin.\n' : '') +
         (result.pityLosses ? `📉 Kalah beruntun: ${result.pityLosses}\n` : '') +
         `\n` +
-        betReport(ctx, bet, { won, multiplier: result.multiplier, win: result.multiplier > 0 }).join('\n') +
+        betReport(ctx, bet, { won, multiplier: result.multiplier, win: result.multiplier > 0, beforeMoney }).join('\n') +
         `\n\n` +
         formatWallet(ctx.user)
       );

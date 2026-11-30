@@ -18,6 +18,7 @@ export default {
 
   async execute(ctx) {
     const bet = parseBet(ctx, ctx.args[0]);
+    const beforeMoney = ctx.user.money;
 
     await withBet(ctx, bet, async () => {
       const spin = applyPity(ctx, 'slot', playSlot());
@@ -47,7 +48,7 @@ export default {
         `[ ${reels[0]} | ${reels[1]} | ${reels[2]} ]`,
         '',
         outcome.title,
-        ...betReport(ctx, bet, { won, multiplier: outcome.multiplier, win: outcome.multiplier > 0 })
+        ...betReport(ctx, bet, { won, multiplier: outcome.multiplier, win: outcome.multiplier > 0, beforeMoney })
       ];
 
       if (spin.pityForced) finalLines.push('🍀 Pity aktif! Kemenangan dijamin.');

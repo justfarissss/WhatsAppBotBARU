@@ -22,8 +22,12 @@ export default {
         lines.push(`❔ ${target.userId} belum terdaftar`);
         continue;
       }
+      const before = user.money;
       ctx.economy.addMoney(user, amount);
-      lines.push(`✅ ${user.name}: ${amount >= 0 ? '+' : ''}${formatNumber(amount)} uang (total ${formatNumber(user.money)})`);
+      lines.push(
+        `✅ ${user.name}: ${amount >= 0 ? '+' : ''}${formatNumber(amount)} uang\n` +
+        `   Sebelum: ${formatNumber(before)} → Sesudah: ${formatNumber(user.money)}`
+      );
     }
     return ctx.reply(lines.join('\n'));
   }

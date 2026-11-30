@@ -96,7 +96,7 @@ async function setup(t, { botIsAdmin = true } = {}) {
 
 test('user belum terdaftar ditolak untuk command berbayar', async (t) => {
   const { app, send, lastText } = await setup(t);
-  await send(MEMBER, '.slot 1000');
+  await send(MEMBER, '.coinflip 1000');
   assert.match(lastText(), /belum terdaftar/);
   assert.equal(app.repo.all().length, 0);
 });
@@ -154,29 +154,29 @@ test('cooldown per command mencegah pemakaian beruntun dan spam balasan', async 
   await send(MEMBER, '.daftar');
   app.economy.addMoney(app.repo.get(MEMBER), 50000);
 
-  await send(MEMBER, '.slot 1000');
+  await send(MEMBER, '.coinflip 1000');
   const afterFirst = app.repo.get(MEMBER).tokens;
   assert.equal(afterFirst, 49);
-  assert.match(lastText(), /SLOT MACHINE/);
+  assert.match(lastText(), /COIN FLIP/);
 
   // Percobaan pertama saat masih cooldown: dapat satu pesan penjelasan.
-  await send(MEMBER, '.slot 1000');
+  await send(MEMBER, '.coinflip 1000');
   assert.match(lastText(), /Tunggu \d+ detik/);
   assert.match(lastText(), /hanya dikirim sekali/);
   const countAfterNotice = state.sent.length;
   assert.equal(app.repo.get(MEMBER).tokens, afterFirst, 'command yang kena cooldown tidak boleh memotong token');
 
   // Percobaan berikutnya dalam masa cooldown yang sama: bot diam (tidak mengirim balasan).
-  await send(MEMBER, '.slot 1000');
-  await send(MEMBER, '.slot 1000');
+  await send(MEMBER, '.coinflip 1000');
+  await send(MEMBER, '.coinflip 1000');
   assert.equal(state.sent.length, countAfterNotice, 'balasan cooldown tidak boleh dikirim berulang');
   assert.equal(app.repo.get(MEMBER).tokens, afterFirst);
 
   // Setelah cooldown diakhiri, command bisa dipakai lagi dan pengingat direset.
-  app.cooldowns.clear(`slot:${MEMBER}`);
-  await send(MEMBER, '.slot 1000');
-  assert.match(lastText(), /SLOT MACHINE/);
-  await send(MEMBER, '.slot 1000');
+  app.cooldowns.clear(`coinflip:${MEMBER}`);
+  await send(MEMBER, '.coinflip 1000');
+  assert.match(lastText(), /COIN FLIP/);
+  await send(MEMBER, '.coinflip 1000');
   assert.match(lastText(), /hanya dikirim sekali/);
 });
 

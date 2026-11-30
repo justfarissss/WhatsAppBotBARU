@@ -16,6 +16,7 @@ export default {
 
   async execute(ctx) {
     const bet = parseBet(ctx, ctx.args[0]);
+    const beforeMoney = ctx.user.money;
 
     await withBet(ctx, bet, async () => {
       // User tidak memilih sisi; bot yang menentukan sisi dan hasilnya secara acak.
@@ -31,7 +32,7 @@ export default {
         (result.pityForced ? '🍀 Pity aktif! Kemenangan dijamin.\n' : '') +
         (result.pityLosses ? `📉 Kalah beruntun: ${result.pityLosses}\n` : '') +
         `\n` +
-        betReport(ctx, bet, { won, multiplier: result.multiplier, win: result.win }).join('\n') +
+        betReport(ctx, bet, { won, multiplier: result.multiplier, win: result.win, beforeMoney }).join('\n') +
         `\n\n` +
         formatWallet(ctx.user)
       );

@@ -65,6 +65,22 @@ export function createEconomy({ repo, config }) {
       touch(user);
     },
 
+    transferMoney(from, to, amount) {
+      if (!from || !to || from.id === to.id) return { ok: false, reason: 'same' };
+      if (!Number.isSafeInteger(amount) || amount <= 0) return { ok: false, reason: 'invalid' };
+      if (!from.god && from.money < amount) return { ok: false, reason: 'insufficient' };
+
+      if (!from.god) {
+        from.money -= amount;
+        touch(from);
+      }
+      if (!to.god) {
+        to.money += amount;
+        touch(to);
+      }
+      return { ok: true, amount };
+    },
+
     // Taruhan: uang dipotong dulu sebelum game berjalan.
     placeBet(user, amount) {
       if (user.god) return true;

@@ -22,8 +22,12 @@ export default {
         lines.push(`❔ ${target.userId} belum terdaftar`);
         continue;
       }
+      const before = user.tokens;
       ctx.economy.addTokens(user, amount);
-      lines.push(`✅ ${user.name}: ${amount >= 0 ? '+' : ''}${formatNumber(amount)} token (total ${formatNumber(user.tokens)})`);
+      lines.push(
+        `✅ ${user.name}: ${amount >= 0 ? '+' : ''}${formatNumber(amount)} token\n` +
+        `   Sebelum: ${formatNumber(before)} → Sesudah: ${formatNumber(user.tokens)}`
+      );
     }
     return ctx.reply(lines.join('\n'));
   }

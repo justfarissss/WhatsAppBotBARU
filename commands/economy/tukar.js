@@ -26,9 +26,14 @@ export default {
     const tokens = Math.floor(requested / price);
     if (tokens < 1) throw new UserError(`Uang kamu belum cukup untuk 1 token (${formatNumber(price)} uang).`);
 
+    const beforeMoney = ctx.user.money;
+    const beforeTokens = ctx.user.tokens;
     ctx.economy.exchangeTokens(ctx.user, tokens);
+
     return ctx.reply(
       `💱 Berhasil menukar *${formatNumber(tokens * price)}* uang menjadi *${formatNumber(tokens)}* token.\n\n` +
+      `💰 Uang: ${formatNumber(beforeMoney)} → ${formatNumber(ctx.user.money)} (-${formatNumber(tokens * price)})\n` +
+      `🎟️ Token: ${formatNumber(beforeTokens)} → ${formatNumber(ctx.user.tokens)} (+${formatNumber(tokens)})\n\n` +
       formatWallet(ctx.user)
     );
   }

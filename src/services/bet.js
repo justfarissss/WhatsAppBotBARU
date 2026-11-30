@@ -29,7 +29,7 @@ export function parseBet(ctx, raw, { example = '' } = {}) {
   return Math.min(requested, MAX_BET);
 }
 
-export function betReport(ctx, bet, { won = 0, multiplier = 0, win = false } = {}) {
+export function betReport(ctx, bet, { won = 0, multiplier = 0, win = false, beforeMoney } = {}) {
   const lines = [`💵 Taruhan: ${formatNumber(bet)} (min. ${formatNumber(MIN_BET)})`];
   if (!ctx.user.god && bet === MAX_BET && ctx.user.money > MAX_BET) {
     lines.push(`🔒 Dibatasi maksimal ${formatNumber(MAX_BET)} per game`);
@@ -51,6 +51,10 @@ export function betReport(ctx, bet, { won = 0, multiplier = 0, win = false } = {
   lines.push(net >= 0
     ? `📈 Perubahan uang: +${formatNumber(net)}`
     : `📉 Perubahan uang: -${formatNumber(Math.abs(net))}`);
+
+  if (typeof beforeMoney === 'number' && !ctx.user.god) {
+    lines.push(`💰 Saldo: ${formatNumber(beforeMoney)} → ${formatNumber(ctx.user.money)} (${net >= 0 ? '+' : '-'}${formatNumber(Math.abs(net))})`);
+  }
   return lines;
 }
 

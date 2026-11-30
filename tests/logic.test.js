@@ -340,7 +340,7 @@ test('registry: memuat semua command, nama unik, dan melewati file yang rusak', 
 
   const names = commands.map((command) => command.name);
   assert.equal(new Set(names).size, names.length, 'nama command harus unik');
-  for (const required of ['daftar', 'menu', 'slot', 'blackjack', 'mines', 'lottery', 'sticker', 'stickeraudio', 'mp3', 'mp4', 'kick', 'addtoken', 'joingrup', 'serverinfo']) {
+  for (const required of ['daftar', 'menu', 'slot', 'blackjack', 'mines', 'lottery', 'sticker', 'stickeraudio', 'mp3', 'mp4', 'kick', 'addtoken', 'give', 'joingrup', 'serverinfo']) {
     assert.ok(real.get(required), `command ${required} harus ada`);
   }
   assert.equal(real.get('joingrup').ownerOnly, true);

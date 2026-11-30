@@ -18,6 +18,7 @@ export default {
       throw new UserError(`Jumlah mine harus ${MINE_RANGE.min}-${MINE_RANGE.max}. Contoh: ${ctx.config.prefix}mines 1000 3`);
     }
     const bet = parseBet(ctx, ctx.args[0]);
+    const beforeMoney = ctx.user.money;
 
     await withBet(ctx, bet, async () => {
       const result = applyPity(ctx, 'mines', playMines(mineCount));
@@ -34,7 +35,7 @@ export default {
         (result.pityForced ? '🍀 Pity aktif! Kemenangan dijamin.\n' : '') +
         (result.pityLosses ? `📉 Kalah beruntun: ${result.pityLosses}\n` : '') +
         `\n` +
-        betReport(ctx, bet, { won, multiplier: result.multiplier, win: result.win }).join('\n') +
+        betReport(ctx, bet, { won, multiplier: result.multiplier, win: result.win, beforeMoney }).join('\n') +
         `\n\n` +
         formatWallet(ctx.user)
       );

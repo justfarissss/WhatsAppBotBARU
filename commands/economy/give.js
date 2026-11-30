@@ -27,6 +27,9 @@ export default {
     const fromUser = ctx.user;
     const ownerMode = ctx.isOwner || fromUser.god;
 
+    const fromBefore = fromUser.money;
+    const toBefore = toUser.money;
+
     if (!ownerMode && fromUser.money < amount) {
       throw new UserError(`Uang kamu tidak cukup. Saldo: ${formatNumber(fromUser.money)} uang.`);
     }
@@ -45,13 +48,31 @@ export default {
       ? '👑 Mode owner: uang ditambahkan langsung (tanpa potong saldo pengirim).'
       : '';
 
+    const fromAfter = fromUser.money;
+    const toAfter = toUser.money;
+
+    const fromBlock = ownerMode
+      ? `📤 *Pengirim*\nMode owner: saldo tidak berubah (∞)\n`
+      : `📤 *Pengirim*\n` +
+        `Sebelum: ${formatNumber(fromBefore)}\n` +
+        `Perubahan: -${formatNumber(amount)}\n` +
+        `Sesudah: ${formatNumber(fromAfter)}\n`;
+
+    const toBlock = toUser.god
+      ? `📥 *Penerima*\nMode god: saldo tidak berubah (∞)\n`
+      : `📥 *Penerima*\n` +
+        `Sebelum: ${formatNumber(toBefore)}\n` +
+        `Perubahan: +${formatNumber(amount)}\n` +
+        `Sesudah: ${formatNumber(toAfter)}\n`;
+
     return ctx.reply(
       `💸 *TRANSFER UANG*\n` +
       `Ke: *${toUser.name}* (${toUser.number || target.userId})\n` +
       `Jumlah: *${formatNumber(amount)}* uang\n` +
       (modeText ? `${modeText}\n\n` : '\n') +
-      `Pengirim:\n${formatWallet(fromUser)}\n\n` +
-      `Penerima:\n${formatWallet(toUser)}`
+      `${fromBlock}\n` +
+      `${toBlock}\n` +
+      formatWallet(fromUser)
     );
   }
 };
