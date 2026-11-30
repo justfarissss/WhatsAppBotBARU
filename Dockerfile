@@ -1,5 +1,5 @@
 # Image untuk server Ubuntu (Docker). Sudah berisi ffmpeg dan yt-dlp.
-FROM node:22-bookworm-slim
+FROM node:24-bookworm-slim
 
 ENV NODE_ENV=production \
     TZ=Asia/Jakarta

@@ -44,7 +44,7 @@ Yang dibutuhkan:
 
 | Kebutuhan | Keterangan |
 |---|---|
-| Node.js 20+ | Disarankan Node 22 |
+| Node.js 24.12+ | Direkomendasikan Node 24 LTS (firebase-admin butuh ≥24.12) |
 | ffmpeg | Harus sudah ada di PATH. Harus punya libwebp dan libopus (build umum sudah punya) |
 | yt-dlp | Untuk download MP3. Harus ada di PATH |
 | Akun WhatsApp | Sebaiknya nomor khusus untuk bot |
@@ -393,7 +393,7 @@ Untuk menguji download MP3 dan sticker di WhatsApp sungguhan, gunakan bot langsu
 
 ## 10. Deploy ke Ubuntu dengan Docker
 
-Image sudah berisi Node 22, ffmpeg, dan yt-dlp.
+Image sudah berisi Node 24, ffmpeg, dan yt-dlp.
 
 ```bash
 # 1. Salin folder project ke server (scp, git clone, atau upload)
@@ -418,8 +418,49 @@ Tips:
 
 - Untuk login tanpa QR, isi `PAIRING_NUMBER=62xxxxxxxxxx` di `.env`, lalu cari kode pairing di log.
 - Folder `auth/` (sesi WhatsApp) dan `data/` (database lokal) tersimpan di host lewat volume. Jangan dihapus kecuali ingin login ulang.
-- Update bot: `git pull` (atau upload ulang), lalu `docker compose up -d --build`.
+- Update bot manual: `git pull` (atau upload ulang), lalu `docker compose up -d --build`.
 - Backup: salin folder `auth/` dan `data/`, atau gunakan `DB_DRIVER=firebase` dan jalankan `.backup`.
+
+### GitHub Actions Runner (deploy otomatis)
+
+Supaya perubahan command/service langsung aktif tanpa restart, `commands/` dan `src/services/` di-**bind-mount** dari host ke container. Watcher di dalam container melihat perubahan file host tersebut, lalu memuat ulang command dengan sendirinya.
+
+Setup sekali di server:
+
+```bash
+# 1. Install rsync
+sudo apt install -y rsync
+
+# 2. Tambah user runner ke grup docker (logout/login ulang setelah ini)
+sudo usermod -aG docker $USER
+newgrp docker
+docker ps    # harus jalan tanpa sudo
+
+# 3. Di GitHub: repo → Settings → Actions → Runners → New self-hosted runner → Linux.
+#    Ikuti perintah yang ditampilkan GitHub (jangan ketik versi perkiraan).
+mkdir -p ~/actions-runner && cd ~/actions-runner
+# ... curl tar runner, ./config.sh --url ... --token ..., lalu:
+sudo ./svc.sh install
+sudo ./svc.sh start
+```
+
+Simpan file `.github/workflows/deploy.yml` (sudah disediakan di repo). Perilakunya:
+
+| Perubahan | Tindakan workflow |
+|---|---|
+| Command / `src/services/` | rsync saja → **hot reload otomatis**, bot tidak restart |
+| `index.js`, `src/core/`, `src/app.js`, `src/bot.js`, `src/database/` | rsync + `docker compose restart` |
+| `package.json`, `package-lock.json`, `Dockerfile`, `docker-compose.yml` | rsync + build image + recreate container |
+
+File `.env`, `secrets/`, `auth/`, dan `data/` **tidak pernah** disentuh oleh rsync, jadi kredensial & sesi login aman.
+
+Setelah runner aktif, cukup `git push origin main` dari laptop → server otomatis sinkron. Cek dari server:
+
+```bash
+docker compose logs --tail=25 km-studio
+```
+
+Atau lihat tab **Actions** di GitHub.
 
 ---
 

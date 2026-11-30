@@ -7,10 +7,14 @@ services:
     env_file:
       - .env
     volumes:
+      # Sesi WhatsApp & database lokal (jangan pernah dihapus)
       - ./auth:/app/auth
       - ./data:/app/data
-      # Jika memakai Firebase dengan file service account:
-      # - ./secrets/firebase-service-account.json:/app/secrets/firebase.json:ro
+      # Kredensial Firebase (read-only)
+      - ./secrets/firebase-service-account.json:/app/secrets/firebase.json:ro
+      # Bind mount source agar hot-reload di dalam container langsung melihat perubahan
+      - ./commands:/app/commands
+      - ./src/services:/app/src/services
     logging:
       driver: json-file
       options:

@@ -1,0 +1,69 @@
+name: Deploy KM Studio
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: self-hosted
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Deteksi jenis perubahan
+        id: changes
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            deps:
+              - 'package.json'
+              - 'package-lock.json'
+              - 'Dockerfile'
+              - 'docker-compose.yml'
+            core:
+              - 'index.js'
+              - 'src/app.js'
+              - 'src/bot.js'
+              - 'src/core/**'
+              - 'src/database/**'
+
+      - name: Sync source ke folder aplikasi
+        run: |
+          rsync -a --delete \
+            --exclude='node_modules' \
+            --exclude='auth' \
+            --exclude='data' \
+            --exclude='secrets' \
+            --exclude='.env' \
+            --exclude='.git' \
+            ./ /home/justfarissss/apps/WhatsAppBotBARU/
+
+      - name: Build ulang image jika dependency berubah
+        if: steps.changes.outputs.deps == 'true'
+        working-directory: /home/justfarissss/apps/WhatsAppBotBARU
+        run: docker compose build
+
+      - name: Recreate container jika dependency berubah
+        if: steps.changes.outputs.deps == 'true'
+        working-directory: /home/justfarissss/apps/WhatsAppBotBARU
+        run: docker compose up -d --force-recreate
+
+      - name: Restart cepat jika core berubah
+        if: steps.changes.outputs.deps != 'true' && steps.changes.outputs.core == 'true'
+        working-directory: /home/justfarissss/apps/WhatsAppBotBARU
+        run: docker compose restart
+
+      - name: Pastikan container aktif
+        if: steps.changes.outputs.deps != 'true' && steps.changes.outputs.core != 'true'
+        working-directory: /home/justfarissss/apps/WhatsAppBotBARU
+        run: docker compose up -d
+
+      - name: Tampilkan status & log
+        working-directory: /home/justfarissss/apps/WhatsAppBotBARU
+        run: |
+          docker compose ps
+          docker compose logs --tail=25 km-studio
