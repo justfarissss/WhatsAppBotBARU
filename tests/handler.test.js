@@ -137,6 +137,18 @@ test('daily gratis, token dan uang bertambah, dan hanya bisa sekali per 24 jam',
   assert.equal(app.repo.get(MEMBER).tokens, 60);
 });
 
+test('daily tidak menampilkan undefined walau config lama belum punya jam reset', async (t) => {
+  const { app, send, lastText } = await setup(t);
+  delete app.config.economy.dailyResetHour;
+  delete app.config.economy.dailyTimeZone;
+
+  await send(MEMBER, '.daftar');
+  await send(MEMBER, '.daily');
+
+  assert.doesNotMatch(lastText(), /undefined/);
+  assert.match(lastText(), /Reset harian: \*00:00 Asia\/Jakarta\*/);
+});
+
 test('cooldown per command mencegah pemakaian beruntun dan spam balasan', async (t) => {
   const { app, state, send, lastText } = await setup(t);
   await send(MEMBER, '.daftar');

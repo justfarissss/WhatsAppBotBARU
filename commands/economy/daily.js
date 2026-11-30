@@ -8,9 +8,11 @@ export default {
   cooldown: 3,
 
   execute(ctx) {
-    const rules = ctx.config.economy;
+    const rules = ctx.config.economy || {};
     const result = ctx.economy.claimDaily(ctx.user);
-    const jam = `${String(rules.dailyResetHour).padStart(2, '0')}:00 ${rules.dailyTimeZone}`;
+    const resetHour = rules.dailyResetHour ?? 0;
+    const timeZone = rules.dailyTimeZone || 'Asia/Jakarta';
+    const jam = `${String(resetHour).padStart(2, '0')}:00 ${timeZone}`;
 
     if (!result.ok) {
       return ctx.reply(
