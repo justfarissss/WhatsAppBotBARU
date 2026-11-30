@@ -1,0 +1,169 @@
+import { isJidGroup } from '@whiskeysockets/baileys';
+import { UserError } from './errors.js';
+import { findParticipant, getBotIds, isAdminParticipant, resolveSender } from './identity.js';
+import { describeMedia, getMentionedJids, getQuoted, getText } from './messages.js';
+import { sendMessage } from './send.js';
+import { gainXp } from '../services/xp.js';
+
+const isIgnoredChat = (jid) => jid === 'status@broadcast' || jid.endsWith('@broadcast') || jid.endsWith('@newsletter');
+const toContent = (content) => (typeof content === 'string' ? { text: content } : content);
+
+export async function handleMessage(app, msg) {
+  const { config, logger, repo, registry, messages, awaiting } = app;
+  const jid = msg.key?.remoteJid;
+  if (!msg.message || !jid || isIgnoredChat(jid)) return;
+  if (msg.key.fromMe && messages.has(msg.key.id)) return;
+
+  const sender = await resolveSender(app.sock, msg);
+  if (!sender.userId) return;
+
+  const isGroup = isJidGroup(jid);
+  let isGod = app.godIds.has(sender.userId);
+  if (!isGod && sender.lidJid && !sender.pnJid) {
+    try {
+      const pn = await app.sock.signalRepository.lidMapping.getPNForLID(sender.lidJid);
+      if (pn) {
+        const digits = String(pn).replace(/\D/g, '');
+        if (app.godIds.has(digits)) isGod = true;
+      }
+    } catch {
+      // ignore
+    }
+  }
+  let user = repo.get(sender.userId) || null;
+  const isOwner = sender.isMe || app.ownerIds.has(sender.userId);
+
+  // Mode god: pastikan flag god tersimpan di record lama.
+  if (isGod && user && !user.god) {
+    user.god = true;
+    repo.touch(user);
+  }
+
+  // Mode god: otomatis terdaftar tanpa harus menjalankan .daftar.
+  if (isGod && !user) {
+    user = app.economy.createUser({
+      userId: sender.userId,
+      jid: sender.jid,
+      lidJid: sender.lidJid,
+      name: msg.pushName || `God ${sender.userId}`,
+      god: true
+    });
+  }
+
+  if (isGroup && user && !msg.key.fromMe) {
+    await gainXp(app, { jid, user, sender }).catch((error) => logger.error('Gagal memproses XP:', error));
+  }
+
+  const awaitKey = `${jid}|${sender.userId}`;
+  if (awaiting.has(awaitKey) && describeMedia(msg.message)?.kind === 'audio') {
+    const entry = awaiting.take(awaitKey);
+    await entry.resume(msg);
+    return;
+  }
+
+  const text = getText(msg.message).trim();
+  if (!text.startsWith(config.prefix)) return;
+
+  const [rawName = '', ...args] = text.slice(config.prefix.length).trim().split(/\s+/);
+  const name = rawName.toLowerCase();
+  if (!name) return;
+
+  const command = registry.get(name);
+  if (!command) {
+    if (!isGroup) {
+      await sendMessage(app, jid, { text: `❓ Command *${config.prefix}${name}* tidak dikenal. Ketik *${config.prefix}menu* untuk melihat daftar command.` }, { quoted: msg });
+    }
+    return;
+  }
+
+  const ctx = buildContext(app, { msg, jid, isGroup, sender, user, isOwner, isGod, command, name, args });
+  await runCommand(app, ctx);
+}
+
+function buildContext(app, { msg, jid, isGroup, sender, user, isOwner, isGod, command, name, args }) {
+  return {
+    app,
+    sock: app.sock,
+    config: app.config,
+    logger: app.logger,
+    repo: app.repo,
+    economy: app.economy,
+    registry: app.registry,
+    msg,
+    jid,
+    isGroup,
+    sender,
+    user,
+    isOwner,
+    isGod,
+    command,
+    name,
+    args,
+    argText: args.join(' ').trim(),
+    quoted: getQuoted(msg),
+    mentionedJids: getMentionedJids(msg),
+    groupMeta: null,
+    isGroupAdmin: false,
+    isBotAdmin: false,
+    reply: (content, options = {}) => sendMessage(app, jid, toContent(content), { quoted: msg, ...options }),
+    send: (content, options = {}) => sendMessage(app, jid, content, options)
+  };
+}
+
+async function runCommand(app, ctx) {
+  const { command, jid, isGroup, sender, user } = ctx;
+  const { prefix } = app.config;
+  const reply = (text) => ctx.reply(text);
+
+  if (command.ownerOnly && !ctx.isOwner) return reply('⛔ Command ini khusus owner bot.');
+  if (command.groupOnly && !isGroup) return reply('👥 Command ini hanya bisa dipakai di dalam grup.');
+  if (command.privateOnly && isGroup) return reply('💬 Command ini hanya bisa dipakai di chat pribadi.');
+  if (command.requireRegister && !user && !ctx.isGod) return reply(`📝 Kamu belum terdaftar. Ketik *${prefix}daftar* dulu ya.`);
+
+  if (command.adminOnly || command.botAdminRequired) {
+    let meta;
+    try {
+      meta = await app.sock.groupMetadata(jid);
+    } catch (error) {
+      app.logger.error('Gagal mengambil metadata grup:', error);
+      return reply('⚠️ Gagal mengambil data grup. Coba lagi sebentar.');
+    }
+    ctx.groupMeta = meta;
+    ctx.isGroupAdmin = isAdminParticipant(findParticipant(meta.participants, sender));
+    ctx.isBotAdmin = isAdminParticipant(findParticipant(meta.participants, getBotIds(app.sock)));
+    if (command.adminOnly && !ctx.isGroupAdmin && !ctx.isOwner) return reply('🛡️ Command ini hanya untuk admin grup.');
+    if (command.botAdminRequired && !ctx.isBotAdmin) return reply('🤖 Jadikan bot sebagai admin grup dulu.');
+  }
+
+  const cooldownKey = `${command.name}:${sender.userId}`;
+  if (!ctx.isGod) {
+    const left = app.cooldowns.remaining(cooldownKey);
+    if (left > 0) {
+      return reply(`⏳ Tunggu ${Math.ceil(left / 1000)} detik lagi sebelum memakai *${prefix}${command.name}*.`);
+    }
+  }
+
+  const cost = ctx.isGod ? 0 : (user ? command.tokenCost : 0);
+  if (cost > 0 && user.tokens < cost) {
+    return reply(`🎟️ Token kamu habis (butuh ${cost} token).\nKetik *${prefix}daily* untuk claim token harian.`);
+  }
+
+  if (!ctx.isGod) app.cooldowns.start(cooldownKey, command.cooldown);
+  if (cost > 0 && user) app.economy.spendTokens(user, cost);
+
+  try {
+    await command.execute(ctx);
+  } catch (error) {
+    if (!ctx.isGod) app.cooldowns.clear(cooldownKey);
+    if (cost > 0 && user && !ctx.isGod) app.economy.refundTokens(user, cost);
+
+    if (error instanceof UserError) {
+      if (error.cause) app.logger.warn(`Command ${command.name} gagal:`, error.cause.message || error.cause);
+      return reply(`⚠️ ${error.message}`);
+    }
+
+    app.logger.error(`Command ${command.name} error:`, error);
+    const refundNote = cost > 0 ? ' Token kamu sudah dikembalikan.' : '';
+    return reply(`⚠️ Terjadi kesalahan saat memproses command.${refundNote}`);
+  }
+}

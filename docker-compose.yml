@@ -1,0 +1,18 @@
+services:
+  km-studio:
+    build: .
+    image: km-studio-bot:latest
+    container_name: km-studio
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - ./auth:/app/auth
+      - ./data:/app/data
+      # Jika memakai Firebase dengan file service account:
+      # - ./secrets/firebase-service-account.json:/app/secrets/firebase.json:ro
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

@@ -1,0 +1,25 @@
+{
+  "name": "km-studio-whatsapp-bot",
+  "version": "1.0.0",
+  "description": "KM Studio - WhatsApp bot (Baileys): sticker & sticker suara, download MP3, game, ekonomi token, dan admin grup",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node .",
+    "test": "node --test"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@hapi/boom": "^10.0.1",
+    "@whiskeysockets/baileys": "7.0.0-rc14",
+    "dotenv": "^18.0.10",
+    "firebase-admin": "^14.5.1",
+    "node-webpmux": "^3.2.1",
+    "pino": "^10.4.0",
+    "qrcode-terminal": "^0.12.0"
+  }
+}

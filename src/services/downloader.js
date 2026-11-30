@@ -1,0 +1,53 @@
+import { readdir, readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { config } from '../config.js';
+import { UserError } from '../core/errors.js';
+import { runProcess, withTempDir } from './exec.js';
+
+export async function downloadAudio(query) {
+  const target = /^https?:\/\//i.test(query) ? query : `ytsearch1:${query}`;
+  const maxMinutes = Math.round(config.media.maxMp3Seconds / 60);
+
+  return withTempDir(async (dir) => {
+    const args = [
+      '--no-playlist', '--no-warnings', '--no-progress',
+      '-x', '--audio-format', 'mp3', '--audio-quality', '128K',
+      '--max-filesize', '25M',
+      '--match-filters', `duration<=${config.media.maxMp3Seconds}`,
+      '--trim-filenames', '120',
+      '-o', path.join(dir, '%(title)s [%(id)s].%(ext)s'),
+      ...splitArgs(config.tools.ytdlpArgs),
+      target
+    ];
+
+    let result;
+    try {
+      result = await runProcess(config.tools.ytdlp, args, { timeoutMs: 300000 });
+    } catch (error) {
+      const log = `${error.stdout || ''}\n${error.stderr || ''}`;
+      if (/does not pass filter/i.test(log)) {
+        throw new UserError(`Durasi audio terlalu panjang (maksimal ${maxMinutes} menit).`);
+      }
+      if (/No video results|Unsupported URL|Video unavailable|not available/i.test(log)) {
+        throw new UserError('Audio tidak ditemukan. Coba link atau judul lain.');
+      }
+      throw new UserError('Gagal mengunduh audio. Coba lagi nanti atau pakai link lain.', { cause: error });
+    }
+
+    const file = (await readdir(dir)).find((name) => name.endsWith('.mp3'));
+    if (!file) {
+      if (/does not pass filter/i.test(`${result.stdout}\n${result.stderr}`)) {
+        throw new UserError(`Durasi audio terlalu panjang (maksimal ${maxMinutes} menit).`);
+      }
+      throw new UserError('File audio tidak ditemukan setelah diunduh.');
+    }
+
+    const title = file.replace(/\s*\[[^\]]*\]\.mp3$/, '').trim() || 'audio';
+    return { buffer: await readFile(path.join(dir, file)), title };
+  });
+}
+
+function splitArgs(value) {
+  const parts = String(value || '').match(/(?:[^\s"]+|"[^"]*")+/g) || [];
+  return parts.map((part) => part.replace(/^"|"$/g, ''));
+}

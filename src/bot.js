@@ -1,0 +1,119 @@
+import makeWASocket, {
+  Browsers,
+  DisconnectReason,
+  fetchLatestBaileysVersion,
+  jidNormalizedUser,
+  makeCacheableSignalKeyStore,
+  useMultiFileAuthState
+} from '@whiskeysockets/baileys';
+import qrcode from 'qrcode-terminal';
+import { handleMessage } from './core/handler.js';
+import { installSoundStickerEncoder } from './services/soundSticker.js';
+
+const RECONNECT_DELAY_MS = 3000;
+
+export async function startBot(app) {
+  const { config, logger } = app;
+  let stopping = false;
+  let reconnectScheduled = false;
+
+  installSoundStickerEncoder();
+
+  async function connect() {
+    const { state, saveCreds } = await useMultiFileAuthState(config.authDir);
+    const { version } = await fetchLatestBaileysVersion().catch(() => ({}));
+
+    const sock = makeWASocket({
+      ...(version ? { version } : {}),
+      logger: app.baileysLogger,
+      auth: {
+        creds: state.creds,
+        keys: makeCacheableSignalKeyStore(state.keys, app.baileysLogger)
+      },
+      browser: Browsers.ubuntu(config.botName),
+      markOnlineOnConnect: false,
+      syncFullHistory: false,
+      getMessage: async (key) => app.messages.get(key.id)
+    });
+
+    app.sock = sock;
+    sock.ev.on('creds.update', saveCreds);
+    sock.ev.on('connection.update', (update) => onConnectionUpdate(sock, update));
+    sock.ev.on('messages.upsert', ({ messages, type }) => {
+      if (type !== 'notify') return;
+      for (const msg of messages) {
+        handleMessage(app, msg).catch((error) => logger.error('Gagal memproses pesan:', error));
+      }
+    });
+
+    if (!state.creds.registered && config.pairingNumber) {
+      setTimeout(() => {
+        sock.requestPairingCode(config.pairingNumber)
+          .then((code) => logger.info(`Kode pairing WhatsApp: ${code}`))
+          .catch((error) => logger.error('Gagal membuat kode pairing:', error.message));
+      }, 3000);
+    }
+  }
+
+  function onConnectionUpdate(sock, { connection, lastDisconnect, qr }) {
+    if (sock !== app.sock) return;
+
+    if (qr) {
+      logger.info('Scan QR berikut dari WhatsApp > Perangkat tertaut:');
+      qrcode.generate(qr, { small: true });
+    }
+
+    if (connection === 'open') {
+      logger.info(`Bot tersambung: ${sock.user?.name || config.botName} (${jidNormalizedUser(sock.user?.id)})`);
+    }
+
+    if (connection === 'close') {
+      const statusCode = lastDisconnect?.error?.output?.statusCode;
+
+      if (statusCode === DisconnectReason.loggedOut) {
+        logger.error('Sesi WhatsApp sudah logout. Hapus folder auth lalu jalankan ulang untuk scan QR lagi.');
+        shutdown(1);
+        return;
+      }
+      if (statusCode === DisconnectReason.connectionReplaced) {
+        logger.error('Sesi dipakai perangkat lain (connectionReplaced). Pastikan hanya satu instance bot yang berjalan.');
+        shutdown(1);
+        return;
+      }
+
+      logger.warn(`Koneksi terputus (kode ${statusCode ?? '-'}), menyambung ulang...`);
+      scheduleReconnect();
+    }
+  }
+
+  function scheduleReconnect() {
+    if (stopping || reconnectScheduled) return;
+    reconnectScheduled = true;
+    setTimeout(() => {
+      reconnectScheduled = false;
+      connect().catch((error) => {
+        logger.error('Gagal menyambung ulang:', error.message);
+        scheduleReconnect();
+      });
+    }, RECONNECT_DELAY_MS);
+  }
+
+  async function shutdown(code = 0) {
+    if (stopping) return;
+    stopping = true;
+    logger.info('Mematikan bot dan menyimpan database...');
+    try {
+      app.sock?.end?.(undefined);
+    } catch {
+      // socket sudah tertutup
+    }
+    await app.repo.stop().catch((error) => logger.error('Gagal menyimpan database saat shutdown:', error.message));
+    process.exit(code);
+  }
+
+  process.once('SIGINT', () => shutdown(0));
+  process.once('SIGTERM', () => shutdown(0));
+
+  await connect();
+  return { shutdown };
+}

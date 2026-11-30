@@ -1,0 +1,403 @@
+# KM Studio — WhatsApp Bot
+
+Bot WhatsApp berbasis [Baileys](https://github.com/WhiskeySockets/Baileys) (JavaScript biasa, tanpa TypeScript).
+Fitur utama: sticker biasa / GIF / crop / sticker suara, download MP3, game dengan uang, token per command, daily claim, XP & level, achievement, admin grup, dan penyimpanan database (file lokal untuk testing, Firebase untuk produksi).
+
+---
+
+## Daftar isi
+
+1. [Fitur](#fitur)
+2. [Persiapan](#1-persiapan)
+3. [Jalankan untuk testing](#2-jalankan-untuk-testing)
+4. [Konfigurasi `.env`](#3-konfigurasi-env)
+5. [Daftar command](#4-daftar-command)
+6. [Aturan token, uang, dan game](#5-aturan-token-uang-dan-game)
+7. [Menambah command baru](#6-menambah-command-baru)
+8. [Database (local & Firebase)](#7-database)
+9. [Sticker suara](#8-sticker-suara)
+10. [Testing](#9-testing)
+11. [Deploy ke Ubuntu dengan Docker](#10-deploy-ke-ubuntu-dengan-docker)
+12. [Catatan penting](#11-catatan-penting)
+
+---
+
+## Fitur
+
+- **Sticker**: gambar → sticker, video/GIF → sticker animasi, mode crop, sticker → gambar, dan **sticker suara** (sticker dengan audio seperti fitur WhatsApp terbaru).
+- **Download MP3**: kirim link YouTube (atau sumber lain yang didukung yt-dlp) atau judul lagu, bot mengirim audio MP3 langsung ke chat.
+- **Akun**: `.daftar` (dapat 50 token), setiap command memakai 1 token, `.daily` untuk claim token & uang harian, profil dengan nama, nomor, level, XP, token, uang, dan achievement.
+- **XP & level**: bertambah saat anggota chat di grup (ada jeda agar tidak spam).
+- **Game**: slot (jackpot 50 Token Riset dengan rate paling langka), coinflip, dadu, suit, dan roulette. Hadiah berupa uang, dan uang bisa ditukar menjadi token.
+- **Achievement**: "Hoki" didapat dari jackpot slot. Achievement lain bisa ditambahkan manual oleh owner.
+- **Admin grup**: tagall, hidetag, kick, add, promote, demote, buka/tutup grup, ubah nama & deskripsi, link grup, reset link, dan info grup.
+- **Owner**: tambah/kurangi token & uang, beri/hapus achievement, backup database, dan reload command tanpa restart.
+- **Mode god**: nomor di `GOD_MODE_NUMBERS` (default `6285179700030`) memakai bot tanpa potong token, tanpa cooldown, tanpa registrasi, dan uang/token tampil unlimited (∞). Cocok untuk pemilik bot.
+- **Cooldown** per command, dan hanya user terdaftar yang bisa memakai command.
+- **Database**: file JSON lokal (untuk testing) atau Firebase Firestore (produksi / backup).
+
+---
+
+## 1. Persiapan
+
+Yang dibutuhkan:
+
+| Kebutuhan | Keterangan |
+|---|---|
+| Node.js 20+ | Disarankan Node 22 |
+| ffmpeg | Harus sudah ada di PATH. Harus punya libwebp dan libopus (build umum sudah punya) |
+| yt-dlp | Untuk download MP3. Harus ada di PATH |
+| Akun WhatsApp | Sebaiknya nomor khusus untuk bot |
+
+**Windows (laptop untuk testing)**
+
+```powershell
+winget install Gyan.FFmpeg
+winget install yt-dlp.yt-dlp
+```
+
+Lalu buka terminal baru agar PATH terbaca. Cek dengan `ffmpeg -version` dan `yt-dlp --version`.
+
+**Ubuntu (server)**
+
+```bash
+sudo apt update && sudo apt install -y ffmpeg
+sudo curl -L https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux -o /usr/local/bin/yt-dlp
+sudo chmod a+rx /usr/local/bin/yt-dlp
+```
+
+Jika memakai Docker, ffmpeg dan yt-dlp sudah ikut di dalam image (lihat [bagian 10](#10-deploy-ke-ubuntu-dengan-docker)).
+
+---
+
+## 2. Jalankan untuk testing
+
+```bash
+npm install
+cp .env.example .env          # Windows PowerShell: copy .env.example .env
+```
+
+Buka `.env`, lalu isi `OWNER_NUMBERS` dengan nomor kamu (format `62xxxxxxxxxx`).
+
+```bash
+node .
+```
+
+Pertama kali jalan, QR akan tampil di terminal. Scan dari WhatsApp di HP: **Perangkat tertaut → Tautkan perangkat**.
+
+Setelah tersambung, coba di chat pribadi bot:
+
+```
+.menu
+.daftar
+.profil
+.daily
+.slot
+```
+
+> Sesi login disimpan di folder `auth/`. Untuk login ulang dengan nomor lain, hapus folder `auth/` lalu jalankan `node .` lagi.
+> Database testing disimpan di `data/users.json`.
+
+---
+
+## 3. Konfigurasi `.env`
+
+| Variabel | Default | Fungsi |
+|---|---|---|
+| `BOT_NAME` | `KM Studio` | Nama bot (menu, profil, pesan) |
+| `PREFIX` | `.` | Awalan command |
+| `OWNER_NUMBERS` | _(kosong)_ | Nomor owner, pisahkan dengan koma. Akun bot sendiri juga dianggap owner |
+| `PAIRING_NUMBER` | _(kosong)_ | Isi nomor (62…) untuk login dengan kode pairing, bukan QR |
+| `AUTH_DIR` | `auth` | Folder sesi WhatsApp |
+| `DB_DRIVER` | `local` | `local` atau `firebase` |
+| `LOCAL_DB_FILE` | `data/users.json` | File database lokal |
+| `DB_FLUSH_INTERVAL_MS` | `10000` | Jeda penyimpanan otomatis ke database |
+| `FIREBASE_SERVICE_ACCOUNT_PATH` | _(kosong)_ | Path file JSON service account Firebase |
+| `FIREBASE_SERVICE_ACCOUNT_JSON` | _(kosong)_ | Alternatif: isi JSON service account langsung |
+| `FIREBASE_COLLECTION` | `km_users` | Nama collection Firestore |
+| `FFMPEG_PATH` | `ffmpeg` | Path ffmpeg jika tidak ada di PATH |
+| `YTDLP_PATH` | `yt-dlp` | Path yt-dlp jika tidak ada di PATH |
+| `YTDLP_ARGS` | `--js-runtimes node` | Argumen tambahan yt-dlp |
+| `STICKER_PACK` | `KM Studio` | Nama pack di metadata sticker |
+| `STICKER_AUTHOR` | `KM Studio Bot` | Publisher di metadata sticker |
+| `START_TOKENS` | `50` | Token saat daftar |
+| `DAILY_TOKENS` | `10` | Token dari `.daily` |
+| `DAILY_MONEY` | `1000` | Uang dari `.daily` |
+| `TOKEN_PRICE` | `1000` | Kurs tukar: sekian uang = 1 token |
+| `LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error` |
+| `BAILEYS_LOG_LEVEL` | `silent` | Log internal Baileys |
+
+---
+
+## 4. Daftar command
+
+Prefix default `.`. Angka "Cooldown" adalah jeda per user untuk command tersebut. Semua command memakai **1 token**, kecuali `menu`, `daftar`, dan `daily` yang gratis.
+
+**Umum**
+
+| Command | Alias | Fungsi | Cooldown |
+|---|---|---|---|
+| `menu` | help, bantuan, m | Daftar command | 3s |
+| `daftar` | register, reg | Daftar akun, dapat 50 token | 3s |
+| `profil` | profile, me, saldo, balance | Lihat profil, level, token, uang, achievement | 3s |
+| `setnama <nama>` | setusername, namaku | Ubah nama profil | 5s |
+| `ping` | status | Cek bot aktif | 3s |
+
+**Ekonomi**
+
+| Command | Alias | Fungsi | Cooldown |
+|---|---|---|---|
+| `daily` | claim, harian | Claim token & uang harian (gratis, 24 jam sekali) | 3s |
+| `tukar <jumlah\|all>` | exchange, tukarkoin | Tukar uang menjadi token | 5s |
+
+**Game**
+
+| Command | Alias | Fungsi | Cooldown |
+|---|---|---|---|
+| `slot` | spin | Slot machine, bisa dapat uang, bonus token, dan jackpot | 10s |
+| `coinflip <kepala\|ekor>` | cf, koin | Lempar koin | 5s |
+| `dadu <1-6>` | dice | Tebak angka dadu | 5s |
+| `suit <batu\|gunting\|kertas>` | rps | Suit melawan bot | 5s |
+| `rolet <merah\|hitam\|hijau>` | roulette | Roulette | 10s |
+
+**Sticker & download**
+
+| Command | Alias | Fungsi | Cooldown |
+|---|---|---|---|
+| `sticker` | s, stiker | Gambar/video/GIF → sticker | 5s |
+| `stickergif` | sgif, stikergif | Video/GIF → sticker animasi | 10s |
+| `stickercrop` | scrop, stikercrop | Sticker dipotong penuh tanpa area kosong | 5s |
+| `toimg` | toimage, img | Sticker → gambar | 5s |
+| `stickeraudio` | saudio, soundsticker | Sticker dengan suara | 15s |
+| `mp3 <link atau judul>` | ytmp3, song | Download audio MP3 dan kirim ke chat | 30s |
+
+**Admin grup** (hanya di grup, hanya untuk admin; bot harus admin untuk aksi yang mengubah grup)
+
+| Command | Alias | Fungsi |
+|---|---|---|
+| `tagall [pesan]` | everyone, tag | Tag semua anggota dengan daftar |
+| `hidetag <pesan>` | h, hidden | Tag semua anggota tanpa daftar |
+| `kick @user` | tendang, remove | Keluarkan anggota (tag atau reply) |
+| `add <628…>` | tambah | Tambah anggota dengan nomor |
+| `promote @user` | jadiadmin | Jadikan admin |
+| `demote @user` | hapusadmin, unadmin | Cabut status admin |
+| `open` | buka | Semua anggota bisa kirim pesan |
+| `close` | tutup | Hanya admin yang bisa kirim pesan |
+| `namagrup <nama>` | setnamagrup, setsubject | Ubah nama grup |
+| `deskripsi <teks>` | setdesc | Ubah deskripsi grup |
+| `linkgrup` | link, invite | Ambil link undangan |
+| `resetlink` | revoke | Buat link undangan baru |
+| `infogrup` | groupinfo, ginfo | Info grup (anggota, admin, owner) |
+
+**Owner** (hanya nomor di `OWNER_NUMBERS` dan akun bot)
+
+| Command | Alias | Fungsi |
+|---|---|---|
+| `addtoken <@user\|nomor> <jumlah>` | givetoken | Tambah/kurangi token |
+| `addmoney <@user\|nomor> <jumlah>` | givemoney | Tambah/kurangi uang |
+| `addach <@user\|nomor> <nama>` | giveach | Beri achievement manual (kode `hoki` atau nama bebas) |
+| `delach <@user\|nomor> <nama>` | removeach | Hapus achievement |
+| `backup` | simpan | Simpan database sekarang |
+| `reload` | muatulang | Muat ulang semua command tanpa restart |
+
+---
+
+## 5. Aturan token, uang, dan game
+
+- **Token** adalah "jatah" pemakaian. Setiap command memotong 1 token. Token habis → tidak bisa pakai command berbayar sampai claim `daily`.
+- **Uang** adalah hadiah dari game dan daily. Uang bisa ditukar menjadi token dengan `tukar` (kurs di `TOKEN_PRICE`).
+- **Kalah = kalah**: token yang sudah dipakai untuk main tidak kembali, dan tidak ada uang yang didapat saat kalah.
+- **Slot** memakai tabel rate (total 1000):
+
+| Hasil | Rate | Hadiah |
+|---|---|---|
+| Kalah | 62,0% | — |
+| 2 simbol cocok | 25,0% | 500 uang |
+| 3 simbol cocok | 9,0% | 2.000 uang |
+| BIG WIN | 3,5% | 10.000 uang |
+| Bonus token | 0,4% | 5 token |
+| **JACKPOT** | **0,1%** | **50 Token Riset** + achievement **Hoki** |
+
+- Game lain (coinflip, dadu, suit, roulette) memberi uang saat menang. Tidak ada achievement dari game selain slot. Achievement manual bisa diberi owner.
+- Level dihitung dari XP: level naik di 100 XP, lalu 400, 900, dan seterusnya (`100 × (level-1)²`).
+
+Semua angka rate dan hadiah ada di `src/services/games.js` dan `src/config.js`, jadi mudah diubah.
+
+---
+
+## 6. Menambah command baru
+
+Setiap command adalah satu file di `commands/<kategori>/`. Nama folder menjadi kategori di menu. Bot otomatis memuat semua file di folder ini.
+
+Contoh `commands/general/halo.js`:
+
+```js
+import { UserError } from '../../src/core/errors.js';
+
+export default {
+  name: 'halo',                 // wajib, tanpa spasi
+  aliases: ['hai'],             // opsional
+  description: 'Menyapa kamu',  // tampil di menu
+  usage: '<nama>',              // opsional, tampil di menu
+  cooldown: 5,                  // detik, default 3
+  tokenCost: 1,                 // default 1, isi 0 untuk gratis
+  requireRegister: true,        // default true (harus daftar dulu)
+  groupOnly: false,             // true = hanya di grup
+  privateOnly: false,           // true = hanya di chat pribadi
+  adminOnly: false,             // true = hanya admin grup (owner juga boleh)
+  botAdminRequired: false,      // true = bot harus admin grup
+  ownerOnly: false,             // true = hanya owner
+
+  async execute(ctx) {
+    const nama = ctx.argText;
+    if (!nama) throw new UserError(`Contoh: ${ctx.config.prefix}halo Budi`);
+    return ctx.reply(`Halo ${nama}! 👋`);
+  }
+};
+```
+
+Hal yang tersedia di `ctx`:
+
+| Properti | Isi |
+|---|---|
+| `ctx.args`, `ctx.argText` | Argumen setelah nama command |
+| `ctx.msg` | Pesan asli dari Baileys |
+| `ctx.jid`, `ctx.isGroup` | Tujuan balasan dan apakah dari grup |
+| `ctx.sender` | `userId` (nomor), `jid`, `pnJid`, `lidJid` |
+| `ctx.user` | Data user di database (`tokens`, `money`, `xp`, dll) |
+| `ctx.quoted`, `ctx.mentionedJids` | Pesan yang di-reply dan user yang di-tag |
+| `ctx.groupMeta`, `ctx.isGroupAdmin`, `ctx.isBotAdmin` | Data grup (terisi jika `adminOnly` atau `botAdminRequired`) |
+| `ctx.reply(teks atau objek)` | Balas dengan kutipan pesan |
+| `ctx.send(objek, opsi)` | Kirim tanpa kutipan, misal `ctx.send({ sticker: buf }, { quoted: ctx.msg })` |
+| `ctx.economy`, `ctx.repo` | Fungsi ekonomi dan database |
+| `ctx.sock` | Socket Baileys (untuk fungsi WhatsApp lain) |
+
+Aturan penting:
+
+- **Lempar `UserError`** untuk pesan error yang ditampilkan ke user (misalnya format salah). Token otomatis dikembalikan.
+- Error lain dicatat di log dan user mendapat pesan umum. Token juga dikembalikan.
+- Setelah membuat file baru, jalankan command owner **`.reload`** atau restart bot.
+- File yang namanya diawali `_` akan dilewati, cocok untuk file bantuan.
+
+---
+
+## 7. Database
+
+### File lokal (`DB_DRIVER=local`)
+
+Dipakai untuk testing. Data disimpan di `data/users.json`. Penulisan dilakukan dengan aman (file sementara lalu di-rename).
+
+### Firebase Firestore (`DB_DRIVER=firebase`)
+
+1. Buat project di [Firebase Console](https://console.firebase.google.com) lalu aktifkan **Firestore Database**.
+2. **Project settings → Service accounts → Generate new private key**. Simpan file JSON-nya.
+3. Isi `.env`:
+
+   ```env
+   DB_DRIVER=firebase
+   FIREBASE_SERVICE_ACCOUNT_PATH=./secrets/firebase-service-account.json
+   FIREBASE_COLLECTION=km_users
+   ```
+
+   Atau isi `FIREBASE_SERVICE_ACCOUNT_JSON` dengan seluruh isi JSON (satu baris).
+
+4. Jalankan bot. Semua user dimuat dari Firestore saat start. Jika kredensial salah, bot berhenti dengan pesan error dan **tidak** menimpa data apa pun.
+
+Data disimpan dalam satu dokumen per user (id dokumen = nomor WhatsApp):
+
+```json
+{
+  "id": "6281234567890",
+  "number": "6281234567890",
+  "jid": "6281234567890@s.whatsapp.net",
+  "lid": null,
+  "name": "Budi",
+  "tokens": 49,
+  "money": 1500,
+  "xp": 320,
+  "level": 3,
+  "achievements": [{ "key": "hoki", "name": "Hoki", "at": 1764500000000, "by": "system" }],
+  "registeredAt": 1764400000000,
+  "lastDaily": 1764480000000,
+  "lastXpAt": 1764500000000,
+  "updatedAt": 1764500100000
+}
+```
+
+Kapan data disimpan: otomatis setiap `DB_FLUSH_INTERVAL_MS` (hanya user yang berubah), saat bot dihentikan dengan Ctrl+C, dan saat owner menjalankan `.backup`.
+
+---
+
+## 8. Sticker suara
+
+Cara pakai:
+
+- **Video + caption `.saudio`**: bot memakai suara dari video (maks. 5 detik).
+- **Gambar/video + caption `.saudio`, sambil membalas sebuah audio/voice note**: bot memakai audio yang dibalas (maks. 10 detik untuk gambar, 5 detik untuk video).
+- **Balas gambar/sticker dengan `.saudio`**: bot meminta audio dalam 60 detik. Kirim audio atau voice note, dan token dikembalikan jika waktu habis.
+
+Catatan teknis (penting):
+
+- Baileys `7.0.0-rc14` (versi yang dipakai, sudah di-pin di `package.json`) belum mengenali field sticker suara (field 134). Karena itu `src/services/soundSticker.js` menyusun field tersebut sendiri dan menyisipkannya saat encode. Hook hanya aktif untuk sticker yang sedang dikirim, sehingga pesan lain tidak terpengaruh.
+- Cara ini mengikuti laporan komunitas di [Baileys #2932](https://github.com/WhiskeySockets/Baileys/issues/2932). Struktur protobuf-nya sudah diuji otomatis (`npm test`), tetapi **belum bisa dipastikan tampil di HP dari lingkungan ini**. Uji dulu dengan akun penerima yang sudah mendapat fitur sticker suara.
+- Jika Baileys diperbarui, periksa ulang `soundSticker.js` sebelum upgrade.
+
+---
+
+## 9. Testing
+
+```bash
+npm test
+```
+
+Yang diuji otomatis (tanpa perlu scan QR):
+
+- Logika game, rate, dan hadiah; ekonomi (token, daily, tukar, achievement); level XP.
+- Penyimpanan file lokal dan pemuatan ulang data.
+- Registry command (nama unik, alias, file rusak dilewati).
+- Alur pesan lengkap lewat handler dengan socket palsu: daftar, token, cooldown, refund saat error, izin admin grup, owner, XP, dan pesan bot sendiri.
+- Konversi media nyata dengan ffmpeg: gambar/video → WebP, metadata EXIF, audio Opus (butuh ffmpeg di PATH).
+- Struktur pesan sticker suara (field 134 → 1 → 26 → 26).
+- Identitas pengguna LID/PN dan pencarian admin.
+
+Untuk menguji download MP3 dan sticker di WhatsApp sungguhan, gunakan bot langsung (`node .`).
+
+---
+
+## 10. Deploy ke Ubuntu dengan Docker
+
+Image sudah berisi Node 22, ffmpeg, dan yt-dlp.
+
+```bash
+# 1. Salin folder project ke server (scp, git clone, atau upload)
+cd KM-Studio-Bot
+
+# 2. Siapkan konfigurasi
+cp .env.example .env
+nano .env                     # isi OWNER_NUMBERS, DB_DRIVER, dll
+
+# 3. (opsional) Firebase: simpan service account di folder secrets
+mkdir -p secrets              # letakkan firebase-service-account.json di sini
+
+# 4. Build dan jalankan
+docker compose build
+docker compose up -d
+
+# 5. Lihat log. QR login tampil di sini saat pertama kali
+docker compose logs -f
+```
+
+Tips:
+
+- Untuk login tanpa QR, isi `PAIRING_NUMBER=62xxxxxxxxxx` di `.env`, lalu cari kode pairing di log.
+- Folder `auth/` (sesi WhatsApp) dan `data/` (database lokal) tersimpan di host lewat volume. Jangan dihapus kecuali ingin login ulang.
+- Update bot: `git pull` (atau upload ulang), lalu `docker compose up -d --build`.
+- Backup: salin folder `auth/` dan `data/`, atau gunakan `DB_DRIVER=firebase` dan jalankan `.backup`.
+
+---
+
+## 11. Catatan penting
+
+- **Baileys adalah library tidak resmi.** Akun WhatsApp bisa dibatasi atau di-ban jika dipakai untuk spam, mass-tag berlebihan, atau mengirim pesan ke orang yang tidak mengenal bot. Gunakan dengan wajar, dan sebaiknya pakai nomor khusus untuk bot.
+- Jangan commit atau bagikan `.env`, folder `auth/`, file service account Firebase, maupun `data/`.
+- Nilai ekonomi (rate, hadiah, kurs) masih perlu diseimbangkan sesuai kebutuhan komunitas kamu. Semuanya bisa diubah tanpa mengubah kode logika.

@@ -1,0 +1,67 @@
+import 'dotenv/config';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const env = process.env;
+
+const onlyDigits = (value) => String(value || '').replace(/\D/g, '');
+const list = (value) => String(value || '').split(',').map((item) => item.trim()).filter(Boolean);
+const number = (value, fallback) => {
+  if (value === undefined || value === '') return fallback;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : fallback;
+};
+const fromRoot = (value) => path.resolve(ROOT, value);
+
+const botName = env.BOT_NAME || 'KM Studio';
+
+export const config = {
+  root: ROOT,
+  botName,
+  prefix: env.PREFIX || '.',
+  ownerNumbers: list(env.OWNER_NUMBERS).map(onlyDigits).filter(Boolean),
+  // Nomor dengan mode god: tanpa limit token, uang/token unlimited, tanpa cooldown.
+  godModeNumbers: [...new Set([...list(env.GOD_MODE_NUMBERS).map(onlyDigits).filter(Boolean), '6285179700030'])],
+  pairingNumber: onlyDigits(env.PAIRING_NUMBER),
+  authDir: fromRoot(env.AUTH_DIR || 'auth'),
+  commandsDir: path.join(ROOT, 'commands'),
+  logLevel: env.LOG_LEVEL || 'info',
+  baileysLogLevel: env.BAILEYS_LOG_LEVEL || 'silent',
+  db: {
+    driver: (env.DB_DRIVER || 'local').toLowerCase(),
+    localFile: fromRoot(env.LOCAL_DB_FILE || 'data/users.json'),
+    flushIntervalMs: number(env.DB_FLUSH_INTERVAL_MS, 10000),
+    firebase: {
+      serviceAccountPath: env.FIREBASE_SERVICE_ACCOUNT_PATH ? fromRoot(env.FIREBASE_SERVICE_ACCOUNT_PATH) : '',
+      serviceAccountJson: env.FIREBASE_SERVICE_ACCOUNT_JSON || '',
+      collection: env.FIREBASE_COLLECTION || 'km_users'
+    }
+  },
+  tools: {
+    ffmpeg: env.FFMPEG_PATH || 'ffmpeg',
+    ytdlp: env.YTDLP_PATH || 'yt-dlp',
+    ytdlpArgs: env.YTDLP_ARGS ?? '--js-runtimes node'
+  },
+  sticker: {
+    pack: env.STICKER_PACK || botName,
+    author: env.STICKER_AUTHOR || 'KM Studio Bot'
+  },
+  economy: {
+    startTokens: number(env.START_TOKENS, 50),
+    dailyTokens: number(env.DAILY_TOKENS, 10),
+    dailyMoney: number(env.DAILY_MONEY, 1000),
+    dailyCooldownMs: 24 * 60 * 60 * 1000,
+    tokenPrice: number(env.TOKEN_PRICE, 1000)
+  },
+  xp: {
+    min: 5,
+    max: 15,
+    cooldownMs: 60 * 1000
+  },
+  media: {
+    maxMp3Seconds: 600,
+    soundStickerSeconds: 10,
+    soundStickerAnimatedSeconds: 5
+  }
+};
