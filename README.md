@@ -467,23 +467,28 @@ sudo ./svc.sh install
 sudo ./svc.sh start
 ```
 
-Simpan file `.github/workflows/deploy.yml` (sudah disediakan di repo). Workflow punya **2 job**:
+Simpan file `.github/workflows/deploy.yml` (sudah disediakan di repo). Prinsipnya: **image lokal dibuat sekali, setelah itu tidak pernah di-pull atau di-build lagi oleh workflow.**
 
-1. **Build di GitHub (`ubuntu-latest`)** → image dikirim ke **GHCR** (`ghcr.io/justfarissss/whatsappbotbaru:latest`).
-   - Memakai GitHub Actions cache (`type=gha`), jadi `apt-get install ffmpeg/yt-dlp` **tidak diulang** tiap push.
-   - Build pertama tetap beberapa menit, build berikutnya jauh lebih cepat.
-   - Server **tidak pernah build lagi**, cukup `docker compose pull`.
-2. **Deploy di self-hosted runner** → rsync source + pull image + `docker compose up -d`.
+Seluruh `src/`, `index.js`, dan `node_modules/` di-bind-mount dari host ke container. Artinya:
 
-| Perubahan | Tindakan |
-|---|---|
-| Command / `src/services/` | rsync → **hot reload otomatis**, tidak restart, tidak pull image |
-| `index.js`, `src/core/`, `src/app.js`, `src/bot.js`, `src/database/` | rsync + pull image + recreate container |
-| `package.json`, `Dockerfile`, `docker-compose.yml` | build di GitHub + push GHCR + server pull & recreate |
+| Perubahan | Tindakan | Estimasi |
+|---|---|---|
+| Command / `src/services/` | rsync → **hot reload otomatis** | ~10 detik |
+| `index.js` / `src/` lainnya | rsync + `docker compose restart` | ~20 detik |
+| `package.json` / `package-lock.json` | rsync + `npm ci --omit=dev` **di host** + recreate container | ~30–60 detik (npm cache) |
 
-Sekali saja setelah workflow pertama kali berhasil:
-- Buka **Packages** di profil GitHub → pilih `whatsappbotbaru` → **Package settings → Change visibility → Public**.
-  (Atau buat PAT dengan scope `read:packages` lalu `docker login ghcr.io` di server.)
+Tidak ada `docker build`, tidak ada `docker pull`, tidak ada GHCR. Itu menghilangkan step `Extracting` ratusan layer yang sebelumnya memakan waktu bermenit.
+
+Sekali saja di server (kalau belum ada):
+
+```bash
+cd ~/apps/WhatsAppBotBARU
+npm ci --omit=dev          # buat node_modules di host
+docker compose build       # image lokal km-studio-bot:latest
+docker compose up -d
+```
+
+Kalau image sudah ada, cukup `npm ci` sekali saat pertama kali pindah ke compose terbaru.
 
 File `.env`, `secrets/`, `auth/`, dan `data/` **tidak pernah** disentuh rsync, jadi kredensial & sesi login aman.
 
@@ -493,7 +498,10 @@ Setelah runner aktif, cukup `git push origin main` dari laptop. Cek dari server:
 docker compose logs --tail=25 km-studio
 ```
 
-Catatan: **jangan** menjalankan `docker builder prune -f` di server lagi — build sekarang ada di GitHub, dan cache server tidak diperlukan.
+Catatan:
+
+- **Jangan** menjalankan `docker builder prune -f` di server lagi — build sekarang ada di GitHub.
+- Kalau image belum pernah ada di server, jalankan workflow manual lewat tab **Actions → Deploy KM Studio → Run workflow** (atau `docker compose build` sekali di server). Setelah itu deploy berikutnya cepat.
 
 Atau lihat tab **Actions** di GitHub.
 

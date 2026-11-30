@@ -5,53 +5,32 @@ on:
     branches: [main]
   workflow_dispatch:
 
-env:
-  IMAGE: ghcr.io/justfarissss/whatsappbotbaru:latest
-
 jobs:
-  # ============================================================
-  # Job 1: build image di server GitHub (cepat, ada cache lintas run)
-  # ============================================================
-  build:
+  changes:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
+    outputs:
+      deps: ${{ steps.filter.outputs.deps }}
+      core: ${{ steps.filter.outputs.core }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Login ke GHCR
-        uses: docker/login-action@v3
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
         with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          filters: |
+            deps:
+              - 'package.json'
+              - 'package-lock.json'
+            core:
+              - 'index.js'
+              - 'src/**'
+              - '!src/services/**'
 
-      - name: Build & push image (dengan GitHub Actions cache)
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          push: true
-          tags: ${{ env.IMAGE }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
-  # ============================================================
-  # Job 2: deploy di server sendiri (tinggal pull, tidak build)
-  # ============================================================
   deploy:
+    needs: changes
+    if: always() && !cancelled() && needs.changes.result == 'success'
     runs-on: self-hosted
-    needs: build
-    permissions:
-      contents: read
-      packages: read
     steps:
-      - name: Checkout source
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           fetch-depth: 1
 
@@ -67,17 +46,44 @@ jobs:
             --exclude='.git' \
             ./ /home/justfarissss/apps/WhatsAppBotBARU/
 
-      - name: Login ke GHCR
-        uses: docker/login-action@v3
+      - name: Setup Node 24 (hanya kalau dependency berubah)
+        if: needs.changes.outputs.deps == 'true' || github.event_name == 'workflow_dispatch'
+        uses: actions/setup-node@v4
         with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: package-lock.json
 
-      - name: Pull image terbaru & jalankan
+      - name: npm ci di host (TANPA build/pull image)
+        if: needs.changes.outputs.deps == 'true' || github.event_name == 'workflow_dispatch'
+        working-directory: /home/justfarissss/apps/WhatsAppBotBARU
+        run: npm ci --omit=dev
+
+      - name: Pastikan image lokal ada (sekali saja)
         working-directory: /home/justfarissss/apps/WhatsAppBotBARU
         run: |
-          docker compose pull km-studio
-          docker compose up -d
+          if ! docker image inspect km-studio-bot:latest >/dev/null 2>&1; then
+            echo "Image belum ada, build sekali..."
+            docker compose build
+          fi
+
+      - name: Restart cepat jika core berubah
+        if: needs.changes.outputs.deps != 'true' && needs.changes.outputs.core == 'true'
+        working-directory: /home/justfarissss/apps/WhatsAppBotBARU
+        run: docker compose restart km-studio
+
+      - name: Pastikan container aktif (command/service saja)
+        if: needs.changes.outputs.deps != 'true' && needs.changes.outputs.core != 'true'
+        working-directory: /home/justfarissss/apps/WhatsAppBotBARU
+        run: docker compose up -d
+
+      - name: Recreate jika dependency berubah
+        if: needs.changes.outputs.deps == 'true' || github.event_name == 'workflow_dispatch'
+        working-directory: /home/justfarissss/apps/WhatsAppBotBARU
+        run: docker compose up -d --force-recreate
+
+      - name: Status & log
+        working-directory: /home/justfarissss/apps/WhatsAppBotBARU
+        run: |
           docker compose ps
-          docker compose logs --tail=25 km-studio
+          docker compose logs --tail=20 km-studio
