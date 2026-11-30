@@ -187,7 +187,7 @@ Prefix default `.`. Angka "Cooldown" adalah jeda per user untuk command tersebut
 | Command | Alias | Fungsi | Cooldown |
 |---|---|---|---|
 | `slot <jumlah\|all>` | spin | Slot machine, bonus token & jackpot | 10s |
-| `coinflip <jumlah\|all> <kepala\|ekor>` | cf, koin | Lempar koin (×2) | 5s |
+| `coinflip <jumlah\|all>` | cf, koin | Lempar koin otomatis (bot acak kepala/ekor, ×2) | 5s |
 | `dadu <jumlah\|all> <1-6>` | dice | Tebak dadu (×6) | 5s |
 | `suit <jumlah\|all> <batu\|gunting\|kertas>` | rps | Suit (×2,5; seri uang kembali) | 5s |
 | `rolet <jumlah\|all> <merah\|hitam\|hijau>` | roulette | Merah/hitam ×2, hijau ×36 | 10s |

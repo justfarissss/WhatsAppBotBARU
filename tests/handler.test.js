@@ -209,7 +209,7 @@ test('token habis menghentikan command berbayar', async (t) => {
   await send(MEMBER, '.daftar');
   app.repo.get(MEMBER).tokens = 0;
 
-  await send(MEMBER, '.coinflip kepala');
+  await send(MEMBER, '.coinflip 1000');
   assert.match(lastText(), /Token kamu habis/);
   assert.match(lastText(), /\.daily/);
 });
@@ -220,11 +220,11 @@ test('error pemakaian mengembalikan token dan tidak mengunci cooldown', async (t
   app.economy.addMoney(app.repo.get(MEMBER), 50000);
   const before = app.repo.get(MEMBER).tokens;
 
-  await send(MEMBER, '.coinflip 1000');
-  assert.match(lastText(), /Pilih \*kepala\* atau \*ekor\*/);
+  await send(MEMBER, '.slot');
+  assert.match(lastText(), /Taruhan wajib/);
   assert.equal(app.repo.get(MEMBER).tokens, before, 'token harus dikembalikan');
 
-  await send(MEMBER, '.coinflip 1000 ekor');
+  await send(MEMBER, '.coinflip 1000');
   assert.doesNotMatch(lastText(), /Tunggu/, 'cooldown harus sudah dibatalkan oleh error');
   assert.match(lastText(), /COIN FLIP/);
 });
@@ -301,6 +301,17 @@ test('menu user biasa menyembunyikan command khusus owner', async (t) => {
   assert.match(lastText(), /DAFTAR MENU/);
   assert.match(lastText(), /gamesmenu/);
   assert.doesNotMatch(lastText(), /ownermenu|serverinfo|MENU OWNER/);
+});
+
+test('coinflip otomatis: user cukup Input taruhan tanpa memilih sisi', async (t) => {
+  const { app, send, lastText } = await setup(t);
+  await send(MEMBER, '.daftar');
+  app.economy.addMoney(app.repo.get(MEMBER), 50000);
+
+  await send(MEMBER, '.cf 1000');
+  assert.match(lastText(), /COIN FLIP/);
+  assert.match(lastText(), /Koin berputar\.\.\. hasil: \*kepala\*|\*ekor\*/);
+  assert.doesNotMatch(lastText(), /Pilih \*kepala\*/);
 });
 
 test('ping menampilkan latensi dalam ms', async (t) => {
