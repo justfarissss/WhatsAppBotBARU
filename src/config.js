@@ -60,11 +60,15 @@ export const config = {
     max: 15,
     cooldownMs: 60 * 1000
   },
+  security: {
+    globalCommandCooldownMs: number(env.GLOBAL_COMMAND_COOLDOWN_MS, 5000)
+  },
   games: {
     slotSpinDelayMs: number(env.SLOT_SPIN_DELAY_MS, 1000)
   },
   media: {
     maxMp3Seconds: 600,
+    maxMp4Seconds: number(env.MAX_MP4_SECONDS, 600),
     soundStickerSeconds: 10,
     soundStickerAnimatedSeconds: 5
   }

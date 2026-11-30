@@ -144,7 +144,11 @@ async function runCommand(app, ctx) {
   }
 
   const cooldownKey = `${command.name}:${sender.userId}`;
-  if (!ctx.isGod) {
+  const globalKey = `global:${sender.userId}`;
+  const globalSeconds = (app.config.security?.globalCommandCooldownMs ?? 5000) / 1000;
+
+  // Owner / mode god tidak kena cooldown sama sekali.
+  if (!ctx.isOwner) {
     const left = app.cooldowns.remaining(cooldownKey);
     if (left > 0) {
       // Pesan cooldown cukup sekali per user + command dalam satu masa tunggu.
@@ -155,6 +159,19 @@ async function runCommand(app, ctx) {
         `(pesan ini hanya dikirim sekali sampai cooldown habis)`
       );
     }
+
+    // Global cooldown: minimal jeda antar SEMUA command publik, bukan hanya command yang sama.
+    if (globalSeconds > 0) {
+      const globalLeft = app.cooldowns.remaining(globalKey);
+      if (globalLeft > 0) {
+        if (app.cooldowns.hasNotice(globalKey)) return;
+        app.cooldowns.markNotice(globalKey);
+        return reply(
+          `⏳ Tunggu ${Math.ceil(globalLeft / 1000)} detik lagi sebelum mengirim command lain.\n` +
+          `(pesan ini hanya dikirim sekali)`
+        );
+      }
+    }
   }
 
   const cost = ctx.isGod ? 0 : (user ? command.tokenCost : 0);
@@ -162,13 +179,19 @@ async function runCommand(app, ctx) {
     return reply(`🎟️ Token kamu habis (butuh ${cost} token).\nKetik *${prefix}daily* untuk claim token harian.`);
   }
 
-  if (!ctx.isGod) app.cooldowns.start(cooldownKey, command.cooldown);
+  if (!ctx.isOwner) {
+    app.cooldowns.start(cooldownKey, command.cooldown);
+    if (globalSeconds > 0) app.cooldowns.start(globalKey, globalSeconds);
+  }
   if (cost > 0 && user) app.economy.spendTokens(user, cost);
 
   try {
     await command.execute(ctx);
   } catch (error) {
-    if (!ctx.isGod) app.cooldowns.clear(cooldownKey);
+    if (!ctx.isOwner) {
+      app.cooldowns.clear(cooldownKey);
+      app.cooldowns.clear(globalKey);
+    }
     if (cost > 0 && user && !ctx.isGod) app.economy.refundTokens(user, cost);
 
     if (error instanceof UserError) {

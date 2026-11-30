@@ -47,6 +47,49 @@ export async function downloadAudio(query) {
   });
 }
 
+export async function downloadVideo(query) {
+  const target = /^https?:\/\//i.test(query) ? query : `ytsearch1:${query}`;
+  const maxMinutes = Math.round(config.media.maxMp4Seconds / 60);
+
+  return withTempDir(async (dir) => {
+    const args = [
+      '--no-playlist', '--no-warnings', '--no-progress',
+      '-f', 'bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best',
+      '--merge-output-format', 'mp4',
+      '--max-filesize', '100M',
+      '--match-filters', `duration<=${config.media.maxMp4Seconds}`,
+      '--trim-filenames', '120',
+      '-o', path.join(dir, '%(id)s.%(ext)s'),
+      ...splitArgs(config.tools.ytdlpArgs),
+      target
+    ];
+
+    let result;
+    try {
+      result = await runProcess(config.tools.ytdlp, args, { timeoutMs: 600000 });
+    } catch (error) {
+      const log = `${error.stdout || ''}\n${error.stderr || ''}`;
+      if (/does not pass filter/i.test(log)) {
+        throw new UserError(`Durasi video terlalu panjang (maksimal ${maxMinutes} menit).`);
+      }
+      if (/No video results|Unsupported URL|Video unavailable|not available/i.test(log)) {
+        throw new UserError('Video tidak ditemukan. Coba link atau judul lain.');
+      }
+      throw new UserError('Gagal mengunduh video. Coba lagi nanti atau pakai link lain.', { cause: error });
+    }
+
+    const file = (await readdir(dir)).find((name) => name.endsWith('.mp4'));
+    if (!file) {
+      if (/does not pass filter/i.test(`${result.stdout}\n${result.stderr}`)) {
+        throw new UserError(`Durasi video terlalu panjang (maksimal ${maxMinutes} menit).`);
+      }
+      throw new UserError('File video tidak ditemukan setelah diunduh.');
+    }
+
+    return { buffer: await readFile(path.join(dir, file)) };
+  });
+}
+
 function splitArgs(value) {
   const parts = String(value || '').match(/(?:[^\s"]+|"[^"]*")+/g) || [];
   return parts.map((part) => part.replace(/^"|"$/g, ''));

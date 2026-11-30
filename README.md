@@ -121,6 +121,7 @@ Setelah tersambung, coba di chat pribadi bot:
 | `FFMPEG_PATH` | `ffmpeg` | Path ffmpeg jika tidak ada di PATH |
 | `YTDLP_PATH` | `yt-dlp` | Path yt-dlp jika tidak ada di PATH |
 | `YTDLP_ARGS` | `--js-runtimes node` | Argumen tambahan yt-dlp |
+| `MAX_MP4_SECONDS` | `600` | Batas durasi download MP4 (detik) |
 | `STICKER_PACK` | `KM Studio` | Nama pack di metadata sticker |
 | `STICKER_AUTHOR` | `KM Studio Bot` | Publisher di metadata sticker |
 | `START_TOKENS` | `50` | Token saat daftar |
@@ -128,6 +129,8 @@ Setelah tersambung, coba di chat pribadi bot:
 | `DAILY_MONEY` | `1000` | Uang dari `.daily` |
 | `DAILY_COOLDOWN_MS` | `86400000` | Masa tunggu daily sejak klaim (24 jam) |
 | `TOKEN_PRICE` | `1000` | Kurs tukar: sekian uang = 1 token |
+| `GLOBAL_COMMAND_COOLDOWN_MS` | `5000` | Jeda minimal antar command publik (owner bebas) |
+| `SLOT_SPIN_DELAY_MS` | `1000` | Jeda animasi reel slot (ms) |
 | `LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error` |
 | `BAILEYS_LOG_LEVEL` | `silent` | Log internal Baileys |
 
@@ -135,7 +138,7 @@ Setelah tersambung, coba di chat pribadi bot:
 
 ## 4. Daftar command
 
-Prefix default `.`. Angka "Cooldown" adalah jeda per user untuk command tersebut. **Hanya command game, download, dan sticker yang memakai 1 token.** Command umum, ekonomi, admin, dan owner **gratis** — termasuk `menu`, `daftar`, `daily`, `tukar`, `profil`, `ping`, `setnama`, `infogrup`, dan semua command admin/owner. Yang berbayar hanya: `slot`, `coinflip`, `dadu`, `suit`, `rolet`, `mp3`, `sticker`, `stickergif`, `stickercrop`, `toimg`, `stickeraudio`.
+Prefix default `.`. Angka "Cooldown" adalah jeda per user untuk command tersebut. **Semua command publik juga kena global cooldown minimal 5 detik antar command** (bisa diatur lewat `GLOBAL_COMMAND_COOLDOWN_MS`); owner/god tidak kena cooldown sama sekali. **Hanya command game, download, dan sticker yang memakai 1 token.** Command umum, ekonomi, admin, dan owner **gratis** — termasuk `menu`, `daftar`, `daily`, `tukar`, `profil`, `ping`, `setnama`, `infogrup`, dan semua command admin/owner. Yang berbayar hanya: `slot`, `coinflip`, `dadu`, `suit`, `rolet`, `blackjack`, `mines`, `lottery`, `mp3`, `mp4`, `sticker`, `stickergif`, `stickercrop`, `toimg`, `stickeraudio`.
 
 **Umum**
 
@@ -196,6 +199,7 @@ Prefix default `.`. Angka "Cooldown" adalah jeda per user untuk command tersebut
 | `toimg` | toimage, img | Sticker → gambar | 5s |
 | `stickeraudio` | saudio, soundsticker | Sticker dengan suara | 15s |
 | `mp3 <link atau judul>` | ytmp3, song | Download audio MP3 dan kirim ke chat | 30s |
+| `mp4 <link atau judul>` | ytmp4, video | Download video MP4, langsung kirim video tanpa caption | 30s |
 
 **Admin grup** (hanya di grup, hanya untuk admin; bot harus admin untuk aksi yang mengubah grup)
 

@@ -39,6 +39,7 @@ async function setup(t, { botIsAdmin = true } = {}) {
   const config = {
     ...baseConfig,
     games: { ...baseConfig.games, slotSpinDelayMs: 0 },
+    security: { ...baseConfig.security, globalCommandCooldownMs: 0 },
     ownerNumbers: [OWNER],
     db: { ...baseConfig.db, driver: 'local', localFile: path.join(dir, 'users.json') }
   };
@@ -177,6 +178,30 @@ test('cooldown per command mencegah pemakaian beruntun dan spam balasan', async 
   assert.match(lastText(), /SLOT MACHINE/);
   await send(MEMBER, '.slot 1000');
   assert.match(lastText(), /hanya dikirim sekali/);
+});
+
+test('global cooldown 5 detik berlaku lintas command, owner bebas', async (t) => {
+  const { app, state, send, lastText } = await setup(t);
+  app.config.security.globalCommandCooldownMs = 5000;
+
+  await send(MEMBER, '.daftar');
+  app.cooldowns.clear(`global:${MEMBER}`);
+
+  await send(MEMBER, '.profil');
+  assert.match(lastText(), /Token: 50/);
+
+  await send(MEMBER, '.menu');
+  assert.match(lastText(), /Tunggu \d+ detik lagi sebelum mengirim command lain/);
+
+  const countAfterNotice = state.sent.length;
+  await send(MEMBER, '.ping');
+  assert.equal(state.sent.length, countAfterNotice, 'spam lanjutan harus dibalas diam');
+
+  await send(OWNER, '.daftar');
+  await send(OWNER, '.ping');
+  assert.match(lastText(), /Pong/);
+  await send(OWNER, '.menu');
+  assert.match(lastText(), /DAFTAR MENU/);
 });
 
 test('token habis menghentikan command berbayar', async (t) => {

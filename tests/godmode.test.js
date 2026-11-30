@@ -18,6 +18,7 @@ async function setup(t) {
   const config = {
     ...baseConfig,
     games: { ...baseConfig.games, slotSpinDelayMs: 0 },
+    security: { ...baseConfig.security, globalCommandCooldownMs: 0 },
     ownerNumbers: [GOD],
     godModeNumbers: [GOD],
     db: { ...baseConfig.db, driver: 'local', localFile: path.join(dir, 'users.json') }
