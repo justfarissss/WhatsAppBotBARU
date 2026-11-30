@@ -24,6 +24,12 @@ jobs:
               - 'index.js'
               - 'src/**'
               - '!src/services/**'
+              # File service yang dipakai sebagai instance/state saat boot,
+              # harus restart agar perubahannya aktif.
+              - 'src/services/economy.js'
+              - 'src/services/xp.js'
+              - 'src/services/antispam.js'
+              - 'src/services/soundSticker.js'
 
   deploy:
     needs: changes

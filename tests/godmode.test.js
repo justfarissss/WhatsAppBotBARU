@@ -17,6 +17,7 @@ async function setup(t) {
   t.after(() => rm(dir, { recursive: true, force: true }));
   const config = {
     ...baseConfig,
+    games: { ...baseConfig.games, slotSpinDelayMs: 0 },
     ownerNumbers: [GOD],
     godModeNumbers: [GOD],
     db: { ...baseConfig.db, driver: 'local', localFile: path.join(dir, 'users.json') }
@@ -43,7 +44,7 @@ async function setup(t) {
   return { app, send, last };
 }
 
-test('mode god: auto-register, token tidak berkurang, cooldown tidak aktif, daily selalu berhasil', async (t) => {
+test('mode god: auto-register, token tidak berkurang, cooldown tidak aktif, daily tetap 24 jam', async (t) => {
   const { app, send, last } = await setup(t);
 
   await send('.slot 1000');
@@ -54,11 +55,12 @@ test('mode god: auto-register, token tidak berkurang, cooldown tidak aktif, dail
   await send('.slot 1000');
   assert.match(last(), /SLOT MACHINE/);
 
-  // Daily selalu berhasil.
+  // Daily tetap 24 jam sekali walaupun god.
   await send('.daily');
   assert.match(last(), /DAILY CLAIM/);
+  app.cooldowns.clear(`daily:${GOD}`);
   await send('.daily');
-  assert.match(last(), /DAILY CLAIM/);
+  assert.match(last(), /sudah claim daily/);
 
   // Profil menampilkan unlimited.
   await send('.profil');

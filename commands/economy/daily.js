@@ -8,15 +8,23 @@ export default {
   cooldown: 3,
 
   execute(ctx) {
+    const rules = ctx.config.economy;
     const result = ctx.economy.claimDaily(ctx.user);
+    const jam = `${String(rules.dailyResetHour).padStart(2, '0')}:00 ${rules.dailyTimeZone}`;
+
     if (!result.ok) {
-      return ctx.reply(`⏳ Kamu sudah claim daily.\nCoba lagi dalam *${formatDuration(result.waitMs)}*.`);
+      return ctx.reply(
+        `⏳ Kamu sudah claim daily hari ini.\n` +
+        `Reset berikutnya: *${jam}*.\n` +
+        `Tunggu *${formatDuration(result.waitMs)}* lagi.`
+      );
     }
 
     return ctx.reply(
       `🎁 *DAILY CLAIM*\n` +
       `+${formatNumber(result.tokens)} Token\n` +
       `+${formatNumber(result.money)} Uang\n\n` +
+      `🕐 Reset harian: *${jam}*\n` +
       formatWallet(ctx.user)
     );
   }

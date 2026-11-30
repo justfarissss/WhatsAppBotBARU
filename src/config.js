@@ -51,13 +51,18 @@ export const config = {
     startTokens: number(env.START_TOKENS, 50),
     dailyTokens: number(env.DAILY_TOKENS, 10),
     dailyMoney: number(env.DAILY_MONEY, 1000),
-    dailyCooldownMs: 24 * 60 * 60 * 1000,
+    // Daily memakai reset kalender, bukan cooldown 24 jam dari waktu klaim.
+    dailyResetHour: number(env.DAILY_RESET_HOUR, 0),
+    dailyTimeZone: env.DAILY_TIMEZONE || 'Asia/Jakarta',
     tokenPrice: number(env.TOKEN_PRICE, 1000)
   },
   xp: {
     min: 5,
     max: 15,
     cooldownMs: 60 * 1000
+  },
+  games: {
+    slotSpinDelayMs: number(env.SLOT_SPIN_DELAY_MS, 1000)
   },
   media: {
     maxMp3Seconds: 600,

@@ -1,5 +1,5 @@
 import { UserError } from '../../src/core/errors.js';
-import { parseBet, withBet } from '../../src/services/bet.js';
+import { betReport, parseBet, withBet } from '../../src/services/bet.js';
 import { LOTTERY, playLottery } from '../../src/services/games.js';
 import { formatNumber, formatWallet } from '../../src/utils/format.js';
 
@@ -29,17 +29,18 @@ export default {
       const result = playLottery(picks);
       const won = ctx.economy.payout(ctx.user, bet, result.multiplier);
       const verdict = result.matches === LOTTERY.picks
-        ? `🏆 JACKPOT! +${formatNumber(won)} uang (×${result.multiplier})`
+        ? '🏆 JACKPOT!'
         : result.matches > 0
-          ? `🎉 ${result.matches} angka cocok! +${formatNumber(won)} uang (×${result.multiplier})`
+          ? `🎉 ${result.matches} angka cocok!`
           : '😢 Tidak ada yang cocok. Taruhan hangus.';
 
       await ctx.reply(
         `🎫 *LOTTERY*\n` +
-        `💵 Taruhan: ${formatNumber(bet)}\n` +
         `Pilihanmu: ${picks.join(' - ')}\n` +
-        `Hasil undian: ${result.drawn.join(' - ')}\n\n` +
+        `Hasil undian: ${result.drawn.join(' - ')}\n` +
         `${verdict}\n\n` +
+        betReport(ctx, bet, { won, multiplier: result.multiplier, win: result.multiplier > 0 }).join('\n') +
+        `\n\n` +
         formatWallet(ctx.user)
       );
     });

@@ -1,5 +1,5 @@
 import { UserError } from '../../src/core/errors.js';
-import { parseBet, withBet } from '../../src/services/bet.js';
+import { betReport, parseBet, withBet } from '../../src/services/bet.js';
 import { playRoulette, ROULETTE_COLORS } from '../../src/services/games.js';
 import { formatNumber, formatWallet } from '../../src/utils/format.js';
 
@@ -24,15 +24,16 @@ export default {
       const result = playRoulette(color);
       const won = ctx.economy.payout(ctx.user, bet, result.multiplier);
       const verdict = result.win
-        ? `🎉 Tepat! +${formatNumber(won)} uang (×${result.multiplier})`
+        ? '🎉 Tepat!'
         : '😢 Kamu kalah. Taruhan hangus.';
 
       await ctx.reply(
         `🎡 *ROULETTE*\n` +
-        `💵 Taruhan: ${formatNumber(bet)}\n` +
         `Pilihanmu: ${EMOJI[color]} ${color}\n` +
-        `Hasil: ${EMOJI[result.color]} *${result.number}* (${result.color})\n\n` +
+        `Hasil: ${EMOJI[result.color]} *${result.number}* (${result.color})\n` +
         `${verdict}\n\n` +
+        betReport(ctx, bet, { won, multiplier: result.multiplier, win: result.win }).join('\n') +
+        `\n\n` +
         formatWallet(ctx.user)
       );
     });

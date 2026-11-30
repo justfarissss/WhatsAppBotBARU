@@ -1,10 +1,10 @@
 import { UserError } from '../../src/core/errors.js';
-import { parseBet, withBet } from '../../src/services/bet.js';
+import { betReport, parseBet, withBet } from '../../src/services/bet.js';
 import { playSuit, SUIT_CHOICES } from '../../src/services/games.js';
 import { formatNumber, formatWallet } from '../../src/utils/format.js';
 
 const VERDICT = {
-  menang: (money, mul) => `🎉 Kamu menang! +${formatNumber(money)} uang (×${mul})`,
+  menang: () => '🎉 Kamu menang!',
   seri: () => '🤝 Seri. Taruhan kembali.',
   kalah: () => '😢 Kamu kalah. Taruhan hangus.'
 };
@@ -30,10 +30,11 @@ export default {
 
       await ctx.reply(
         `✊✋✌️ *SUIT*\n` +
-        `💵 Taruhan: ${formatNumber(bet)}\n` +
         `Kamu: ${choice}\n` +
-        `Bot: ${result.botChoice}\n\n` +
-        `${VERDICT[result.result](won, result.multiplier)}\n\n` +
+        `Bot: ${result.botChoice}\n` +
+        `${VERDICT[result.result]()}\n\n` +
+        betReport(ctx, bet, { won, multiplier: result.multiplier, win: result.win }).join('\n') +
+        `\n\n` +
         formatWallet(ctx.user)
       );
     });

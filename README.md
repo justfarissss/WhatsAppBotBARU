@@ -126,6 +126,8 @@ Setelah tersambung, coba di chat pribadi bot:
 | `START_TOKENS` | `50` | Token saat daftar |
 | `DAILY_TOKENS` | `10` | Token dari `.daily` |
 | `DAILY_MONEY` | `1000` | Uang dari `.daily` |
+| `DAILY_RESET_HOUR` | `0` | Jam reset harian (0 = tengah malam) |
+| `DAILY_TIMEZONE` | `Asia/Jakarta` | Timezone reset harian |
 | `TOKEN_PRICE` | `1000` | Kurs tukar: sekian uang = 1 token |
 | `LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error` |
 | `BAILEYS_LOG_LEVEL` | `silent` | Log internal Baileys |
@@ -169,7 +171,7 @@ Prefix default `.`. Angka "Cooldown" adalah jeda per user untuk command tersebut
 
 | Command | Alias | Fungsi | Cooldown |
 |---|---|---|---|
-| `daily` | claim, harian | Claim token & uang harian (gratis, 24 jam sekali) | 3s |
+| `daily` | claim, harian | Claim token & uang harian (gratis, **reset 00:00 WIB tiap hari**, termasuk owner/god) | 3s |
 | `tukar <jumlah\|all>` | exchange, tukarkoin | Tukar uang menjadi token | 5s |
 
 **Game**
@@ -238,6 +240,7 @@ Prefix default `.`. Angka "Cooldown" adalah jeda per user untuk command tersebut
 - **Seri** (suit/blackjack) mengembalikan taruhan (multiplier 1).
 - **Kalah = kalah**: taruhan dan token tidak kembali, tidak ada uang yang didapat.
 - **XP & spam**: XP hanya dari chat grup. DM **tidak pernah** dapat XP. User yang mengirim lebih dari 4 pesan dalam 10 detik dianggap spam dan **tidak mendapat XP sama sekali**.
+- **Daily anti-drift**: daily tidak memakai "24 jam sejak klaim", tetapi **reset kalender** pada `DAILY_RESET_HOUR` di `DAILY_TIMEZONE` (default 00:00 WIB). Mati lampu/restart 2 jam tidak menggeser jadwal: yang dibandingkan adalah tanggal. Kalau server mati melintasi tengah malam, saat hidup kembali user tinggal claim untuk tanggal yang baru. Tidak ada akumulasi atau kelebihan waktu.
 - **Anti-spam balasan**: kalau command masih cooldown, bot mengirim satu pesan penjelasan saja; spam lanjutan dibalas diam supaya aman untuk akun WhatsApp.
 - **Slot** memakai tabel rate (total 1000), payout berupa kelipatan taruhan:
 

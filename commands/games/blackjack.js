@@ -1,10 +1,10 @@
-import { parseBet, withBet } from '../../src/services/bet.js';
+import { betReport, parseBet, withBet } from '../../src/services/bet.js';
 import { playBlackjack } from '../../src/services/games.js';
 import { formatNumber, formatWallet } from '../../src/utils/format.js';
 
 const VERDICT = {
-  blackjack: (money) => `🃏 *BLACKJACK!* +${formatNumber(money)} uang`,
-  menang: (money) => `🎉 Kamu menang! +${formatNumber(money)} uang`,
+  blackjack: () => '🃏 *BLACKJACK!* Kamu menang!',
+  menang: () => '🎉 Kamu menang!',
   seri: () => '🤝 Seri. Taruhan kembali.',
   kalah: () => '😢 Kalah. Taruhan hangus.',
   bust: () => '💥 Kamu melebihi 21. Taruhan hangus.'
@@ -24,14 +24,15 @@ export default {
     await withBet(ctx, bet, async () => {
       const result = playBlackjack();
       const won = ctx.economy.payout(ctx.user, bet, result.multiplier);
-      const text = VERDICT[result.result](won);
+      const text = VERDICT[result.result]();
 
       await ctx.reply(
         `🃏 *BLACKJACK*\n` +
-        `💵 Taruhan: ${formatNumber(bet)}\n\n` +
         `Kamu: [${result.player.join(', ')}] = *${result.playerTotal}*\n` +
-        `Dealer: [${result.dealer.join(', ')}] = *${result.dealerTotal}*\n\n` +
+        `Dealer: [${result.dealer.join(', ')}] = *${result.dealerTotal}*\n` +
         `${text}\n\n` +
+        betReport(ctx, bet, { won, multiplier: result.multiplier, win: result.win }).join('\n') +
+        `\n\n` +
         formatWallet(ctx.user)
       );
     });

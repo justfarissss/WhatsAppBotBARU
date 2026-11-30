@@ -1,5 +1,5 @@
 import { UserError } from '../../src/core/errors.js';
-import { parseBet, withBet } from '../../src/services/bet.js';
+import { betReport, parseBet, withBet } from '../../src/services/bet.js';
 import { playDice } from '../../src/services/games.js';
 import { formatNumber, formatWallet } from '../../src/utils/format.js';
 
@@ -22,15 +22,16 @@ export default {
       const result = playDice(guess);
       const won = ctx.economy.payout(ctx.user, bet, result.multiplier);
       const verdict = result.win
-        ? `🎉 Tebakanmu tepat! +${formatNumber(won)} uang (×${result.multiplier})`
+        ? '🎉 Tebakanmu tepat!'
         : '😢 Tebakanmu meleset. Taruhan hangus.';
 
       await ctx.reply(
         `🎲 *DADU*\n` +
-        `💵 Taruhan: ${formatNumber(bet)}\n` +
         `Tebakanmu: ${guess}\n` +
-        `Hasil dadu: *${result.value}*\n\n` +
+        `Hasil dadu: *${result.value}*\n` +
         `${verdict}\n\n` +
+        betReport(ctx, bet, { won, multiplier: result.multiplier, win: result.win }).join('\n') +
+        `\n\n` +
         formatWallet(ctx.user)
       );
     });

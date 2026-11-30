@@ -5,7 +5,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { config as baseConfig } from '../src/config.js';
 import { createRepository } from '../src/database/index.js';
-import { createEconomy, levelFromXp, xpForNextLevel } from '../src/services/economy.js';
+import { createEconomy, dateKey, levelFromXp, nextResetAt, xpForNextLevel } from '../src/services/economy.js';
 import {
   colorOf, LOTTERY, MINE_RANGE, MULTIPLIERS, playBlackjack, playCoinflip, playDice,
   playLottery, playMines, playRoulette, playSlot, playSuit, SLOT_TABLE
@@ -13,6 +13,7 @@ import {
 import { CommandRegistry } from '../src/core/registry.js';
 import { pickWeighted, rollBetween } from '../src/utils/random.js';
 import { formatDuration, formatNumber } from '../src/utils/format.js';
+import { betReport } from '../src/services/bet.js';
 import { extractInviteCode } from '../commands/owner/joingrup.js';
 import { messageLatencyMs } from '../commands/general/ping.js';
 import { formatSeconds, formatServerInfo } from '../src/services/serverInfo.js';
@@ -161,6 +162,20 @@ test('blackjack, mines, dan lottery punya tingkat kesulitan berbeda', () => {
   assert.equal(playLottery([1, 2, 3], queueRoll([3, 4, 5])).matches, 0);
 });
 
+test('laporan taruhan transparan: potongan, hadiah, perubahan bersih', () => {
+  const normal = betReport({ user: { god: false } }, 1000, { won: 2000, multiplier: 2, win: true });
+  assert.ok(normal.some((line) => /min\. 100/.test(line)));
+  assert.ok(normal.some((line) => /dipotong: -1\.000/.test(line)));
+  assert.ok(normal.some((line) => /Hadiah: \+2\.000 \(×2\)/.test(line)));
+  assert.ok(normal.some((line) => /\+1\.000/.test(line)));
+
+  const lose = betReport({ user: { god: false } }, 1000, { won: 0, multiplier: 0, win: false });
+  assert.ok(lose.some((line) => /-1\.000/.test(line)));
+
+  const god = betReport({ user: { god: true } }, 1000, { won: 0, multiplier: 8, win: true });
+  assert.ok(god.some((line) => /Mode god/.test(line)));
+});
+
 test('bet: uang dipotong dulu, payout = taruhan × kelipatan', () => {
   const repo = { touch() {}, create(record) { return record; } };
   const economy = createEconomy({ repo, config: baseConfig });
@@ -178,6 +193,32 @@ test('bet: uang dipotong dulu, payout = taruhan × kelipatan', () => {
 
   economy.refundBet(user, 4000);
   assert.equal(user.money, 19000);
+});
+
+test('daily reset memakai tanggal kalender & timezone, bukan durasi uptime', () => {
+  const tz = 'Asia/Jakarta';
+  // 2026-11-30 17:00 UTC = 2026-12-01 00:00 WIB
+  const midnight = Date.parse('2026-11-30T17:00:00Z');
+  assert.equal(dateKey(midnight, tz), '2026-12-01');
+  assert.equal(dateKey(midnight - 1000, tz), '2026-11-30');
+
+  const beforeReset = Date.parse('2026-11-30T16:30:00Z'); // 23:30 WIB
+  assert.equal(nextResetAt(beforeReset, 0, tz), midnight);
+
+  const repo = { touch() {}, create(record) { return record; } };
+  const economy = createEconomy({ repo, config: baseConfig });
+  const user = economy.createUser({ userId: '6282', name: 'Harian' });
+
+  const kemarin = Date.parse('2026-11-30T10:00:00Z'); // 17:00 WIB
+  const hariIni = Date.parse('2026-12-01T09:00:00Z'); // 16:00 WIB hari berikutnya
+
+  assert.equal(economy.claimDaily(user, kemarin).ok, true);
+  const duplikat = economy.claimDaily(user, kemarin + 2 * 60 * 60 * 1000); // 2 jam kemudian, tanggal sama
+  assert.equal(duplikat.ok, false);
+  assert.equal(duplikat.waitMs, 5 * 60 * 60 * 1000); // masih 5 jam lagi menuju 00:00 WIB
+
+  // Server sempat mati 2 jam, tapi beda tanggal -> tetap bisa claim, tidak kegeser.
+  assert.equal(economy.claimDaily(user, hariIni).ok, true);
 });
 
 test('level dihitung dari XP', () => {
