@@ -160,7 +160,7 @@ Prefix default `.`. Angka "Cooldown" adalah jeda per user untuk command tersebut
 | `ekonomimenu` | menuekonomi, coinmenu | Menu ekonomi & token | 3s |
 | `othermenu` | menuother, miscmenu | Menu umum lainnya | 3s |
 | `daftar` | register, reg | Daftar akun, dapat 50 token | 3s |
-| `profil` | profile, me, saldo, balance | Lihat profil, level, token, uang, achievement | 3s |
+| `profil` | profile, me, saldo, balance | Lihat profil (tag/reply untuk cek user lain) | 3s |
 | `setnama <nama>` | setusername, namaku | Ubah nama profil | 5s |
 | `ping` | status | Cek bot aktif + latensi (ms) + uptime | 3s |
 
@@ -181,6 +181,8 @@ Prefix default `.`. Angka "Cooldown" adalah jeda per user untuk command tersebut
 |---|---|---|---|
 | `daily` | claim, harian | Claim token & uang harian (gratis, **24 jam sejak klaim**, termasuk owner/god) | 3s |
 | `tukar <jumlah\|all>` | exchange, tukarkoin | Tukar uang menjadi token | 5s |
+| `give <@user\|nomor> <jumlah>` | transfer, kirimuang | Transfer uang (tag atau reply) | 5s |
+| `give <@user\|nomor> <jumlah>` | transfer, kirimuang | Transfer uang (bisa tag atau reply) | 5s |
 
 **Game**
 

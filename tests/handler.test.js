@@ -118,7 +118,7 @@ test('daftar memberi 50 token; command info gratis, game/sticker/download memoto
   assert.match(lastText(), /Token: 50/);
 
   app.economy.addMoney(app.repo.get(MEMBER), 50000);
-  await send(MEMBER, '.slot 1000');
+  await send(MEMBER, '.coinflip 1000');
   assert.equal(app.repo.get(MEMBER).tokens, 49);
 });
 
@@ -312,6 +312,32 @@ test('coinflip otomatis: user cukup Input taruhan tanpa memilih sisi', async (t)
   assert.match(lastText(), /COIN FLIP/);
   assert.match(lastText(), /Koin berputar\.\.\. hasil: \*kepala\*|\*ekor\*/);
   assert.doesNotMatch(lastText(), /Pilih \*kepala\*/);
+});
+
+test('give transfer uang via tag dan profil bisa melihat user lain', async (t) => {
+  const { app, send, lastText } = await setup(t);
+  await send(MEMBER, '.daftar');
+  await send(ADMIN, '.daftar');
+  app.economy.addMoney(app.repo.get(MEMBER), 10000);
+
+  await send(MEMBER, '.give @admin 3000', { mentions: [dm(ADMIN)] });
+  assert.match(lastText(), /TRANSFER UANG/);
+  assert.equal(app.repo.get(MEMBER).money, 7000);
+  assert.equal(app.repo.get(ADMIN).money, 3000);
+
+  await send(MEMBER, '.profil @admin', { mentions: [dm(ADMIN)] });
+  assert.match(lastText(), /PROFIL USER 6282222222222/);
+  assert.match(lastText(), /Nomor: 6282222222222/);
+});
+
+test('give menolak transfer ke diri sendiri', async (t) => {
+  const { app, send, lastText } = await setup(t);
+  await send(MEMBER, '.daftar');
+  app.economy.addMoney(app.repo.get(MEMBER), 10000);
+
+  await send(MEMBER, '.give @member 1000', { mentions: [dm(MEMBER)] });
+  assert.match(lastText(), /Tidak bisa transfer ke diri sendiri/);
+  assert.equal(app.repo.get(MEMBER).money, 10000);
 });
 
 test('ping menampilkan latensi dalam ms', async (t) => {
