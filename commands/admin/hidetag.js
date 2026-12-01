@@ -9,6 +9,7 @@ export default {
   usage: '<pesan>',
   groupOnly: true,
   adminOnly: true,
+  requireRegister: false,
   cooldown: 15,
 
   async execute(ctx) {

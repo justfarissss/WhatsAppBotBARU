@@ -4,6 +4,7 @@ export default {
   description: 'Buat ulang link undangan grup (link lama tidak berlaku)',
   groupOnly: true,
   adminOnly: true,
+  requireRegister: false,
   botAdminRequired: true,
   cooldown: 30,
 

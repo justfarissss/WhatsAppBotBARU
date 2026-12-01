@@ -7,6 +7,7 @@ export default {
   usage: '<nama baru>',
   groupOnly: true,
   adminOnly: true,
+  requireRegister: false,
   botAdminRequired: true,
   cooldown: 10,
 

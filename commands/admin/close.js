@@ -4,6 +4,7 @@ export default {
   description: 'Tutup grup: hanya admin yang bisa kirim pesan',
   groupOnly: true,
   adminOnly: true,
+  requireRegister: false,
   botAdminRequired: true,
   cooldown: 5,
 

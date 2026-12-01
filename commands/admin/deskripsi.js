@@ -7,6 +7,7 @@ export default {
   usage: '<teks deskripsi>',
   groupOnly: true,
   adminOnly: true,
+  requireRegister: false,
   botAdminRequired: true,
   cooldown: 10,
 

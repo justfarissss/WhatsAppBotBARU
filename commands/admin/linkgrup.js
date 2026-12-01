@@ -4,6 +4,7 @@ export default {
   description: 'Ambil link undangan grup',
   groupOnly: true,
   adminOnly: true,
+  requireRegister: false,
   botAdminRequired: true,
   cooldown: 10,
 

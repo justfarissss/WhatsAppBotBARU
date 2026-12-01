@@ -7,6 +7,7 @@ export default {
   usage: '@user',
   groupOnly: true,
   adminOnly: true,
+  requireRegister: false,
   botAdminRequired: true,
   cooldown: 3,
 

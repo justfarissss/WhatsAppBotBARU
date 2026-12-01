@@ -6,6 +6,7 @@ export default {
   aliases: ['groupinfo', 'ginfo'],
   description: 'Lihat info grup (nama, owner, jumlah anggota, admin)',
   groupOnly: true,
+  requireRegister: false,
   cooldown: 5,
 
   async execute(ctx) {

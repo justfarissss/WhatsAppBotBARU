@@ -8,6 +8,7 @@ export default {
   usage: '<628xxxxxxxxxx>',
   groupOnly: true,
   adminOnly: true,
+  requireRegister: false,
   botAdminRequired: true,
   cooldown: 5,
 

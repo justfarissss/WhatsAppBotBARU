@@ -4,6 +4,7 @@ export default {
   description: 'Buka grup: semua anggota bisa kirim pesan',
   groupOnly: true,
   adminOnly: true,
+  requireRegister: false,
   botAdminRequired: true,
   cooldown: 5,
 
