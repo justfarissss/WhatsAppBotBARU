@@ -11,10 +11,23 @@ export default {
 
   async execute(ctx) {
     const query = textArgs(ctx.args).join(' ').trim();
-    if (!query) throw new UserError(`Contoh: ${ctx.config.prefix}delach @user hoki`);
 
     const targets = await resolveTargets(ctx);
     if (!targets.length) throw new UserError('Tag, reply, atau tulis nomor target.');
+
+    if (!query) {
+      const lines = [];
+      for (const target of targets) {
+        const user = ctx.repo.get(target.userId);
+        if (!user) { lines.push(`❔ ${target.userId} belum terdaftar`); continue; }
+        if (!user.achievements.length) { lines.push(`ℹ️ ${user.name} belum punya achievement`); continue; }
+        lines.push(`🏆 *${user.name}*`);
+        user.achievements.forEach((item, index) => {
+          lines.push(`${index + 1}. ${item.name}`);
+        });
+      }
+      return ctx.reply(lines.join('\n') + `\n\nHapus dengan: ${ctx.config.prefix}delach @user <nama achievement>`);
+    }
 
     const lines = [];
     for (const target of targets) {

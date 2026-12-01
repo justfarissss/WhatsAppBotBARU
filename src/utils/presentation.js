@@ -109,5 +109,8 @@ export function buildMenuText({ sections = [], prefix, compact = true, uptime } 
     body.push('');
   }
 
-  return [...header, ...body].join('\n').trim();
+  // Pad dengan zero-width space agar WhatsApp memunculkan "Baca selengkapnya"
+  // dan menu tidak langsung terbuka penuh (collapse).
+  const collapse = '\n' + '\u200b'.repeat(2500);
+  return ([...header, ...body].join('\n').trim()) + collapse;
 }
