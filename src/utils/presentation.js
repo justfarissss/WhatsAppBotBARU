@@ -110,6 +110,8 @@ export function buildMenuText({ sections = [], prefix, compact = true, uptime } 
 
   // Pad dengan zero-width space agar WhatsApp memunculkan "Baca selengkapnya"
   // dan menu tidak langsung terbuka penuh (collapse).
-  // Tidak pakai zero-width padding: WhatsApp merendernya sebagai baris kosong besar.
-  return ([...header, ...body].join('\n').trim());
+  // Zero-width padding (moderat) agar WhatsApp memunculkan "Baca selengkapnya"
+  // sebelum daftar command. Jumlah disesuaikan agar tidak terlalu banyak baris kosong.
+  const collapse = '\u200b'.repeat(1200);
+  return ([...header].join('\n').trim()) + '\n' + collapse + '\n' + ([...body].join('\n').trim());
 }
