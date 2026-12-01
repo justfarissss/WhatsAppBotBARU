@@ -55,6 +55,7 @@ export default {
       '🦋 ━━━ ⦗ 𝐏𝐑𝐎𝐅𝐈𝐋 ⦘ ━━━ 🦋',
       `_"${user.name}"_`,
       '',
+      '```',
       `✧ ${label('Nama')} : ${user.name}`,
       `✧ ${label('Nomor')} : ${user.number || '-'}`,
       `✧ ${label('Level')} : ${user.level}`,
@@ -62,6 +63,7 @@ export default {
       `✧ ${label('Token')} : ${user.god ? '∞ (mode god)' : formatNumber(user.tokens)}`,
       `✧ ${label('Uang')} : ${user.god ? '∞ (mode god)' : formatNumber(user.money)}`,
       `✧ ${label('Daftar')} : ${formatDate(user.registeredAt)}`,
+      '```',
       '',
       `🏆 *Achievement* (${user.achievements.length})`,
       achievements
