@@ -3,10 +3,10 @@ import { test } from 'node:test';
 import { config } from '../src/config.js';
 import { UserError } from '../src/core/errors.js';
 import { runProcess, withTempDir } from '../src/services/exec.js';
-import { addStickerMetadata, imageToWebp, videoToWebp, webpToPng } from '../src/services/sticker.js';
+import { addStickerMetadata, imageToWebp, videoToWebp, visualToSticker, webpToPng } from '../src/services/sticker.js';
 import { toOpusOgg } from '../src/services/soundSticker.js';
 import path from 'node:path';
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 
 async function ffmpegAvailable() {
   try {
@@ -104,6 +104,44 @@ test('audio panjang tetap penuh: bitrate turun, durasi tidak dipotong', async (t
     assert.ok(result.seconds >= 300, `durasi 5 menit harus utuh, dapat ${result.seconds} detik`);
     assert.ok(result.buffer.length < 900 * 1024, `audio harus tetap di bawah batas WhatsApp, ukuran: ${result.buffer.length}`);
     assert.equal(result.buffer.subarray(0, 4).toString(), 'OggS');
+  });
+});
+
+test('sticker suara mempertahankan durasi video penuh', async (t) => {
+  if (!(await ffmpegAvailable())) {
+    t.skip('ffmpeg tidak ditemukan di PATH');
+    return;
+  }
+
+  await withTempDir(async (dir) => {
+    const source = path.join(dir, 'six-seconds.mp4');
+    const output = path.join(dir, 'six-seconds.webp');
+    await runProcess(config.tools.ffmpeg, [
+      '-hide_banner', '-nostdin', '-y',
+      '-f', 'lavfi', '-i', 'testsrc=size=320x240:rate=10:duration=6',
+      '-f', 'lavfi', '-i', 'sine=frequency=440:duration=6',
+      '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', source
+    ]);
+
+    const webp = await visualToSticker(
+      await readFile(source),
+      { animated: true, kind: 'video' },
+      { fullDuration: true }
+    );
+    await writeFile(output, webp);
+
+    const probe = await runProcess('ffprobe', [
+      '-v', 'error', '-count_frames',
+      '-show_entries', 'stream=nb_read_frames,avg_frame_rate',
+      '-of', 'json', output
+    ]);
+    const stream = JSON.parse(probe.stdout).streams?.[0];
+    const [numerator, denominator] = String(stream?.avg_frame_rate || '0/1').split('/').map(Number);
+    const seconds = Number(stream?.nb_read_frames || 0) / (numerator / denominator);
+
+    assert.ok(seconds >= 5.5, `durasi video harus utuh, dapat ${seconds} detik`);
+    assert.ok(webp.length <= 1000 * 1024, `ukuran sticker harus di bawah batas WhatsApp, dapat ${webp.length}`);
+    assert.equal(webp.subarray(0, 4).toString(), 'RIFF');
   });
 });
 

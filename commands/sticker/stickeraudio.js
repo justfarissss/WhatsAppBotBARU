@@ -62,7 +62,8 @@ async function makeSoundSticker(ctx, visual, audioSource, quoted) {
     downloadMedia(ctx.app, audioSource)
   ]);
 
-  const webp = await visualToSticker(visualBuffer, visual.info);
+  // Video dipertahankan sepanjang aslinya; FPS/kualitas turun agar tetap muat.
+  const webp = await visualToSticker(visualBuffer, visual.info, { fullDuration: true });
   // Tanpa batas durasi: seluruh audio yang dikirim user diproses.
   const { buffer: audio, seconds } = await toOpusOgg(audioBuffer);
 
