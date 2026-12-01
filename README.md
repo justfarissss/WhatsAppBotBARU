@@ -163,6 +163,7 @@ Prefix default `.`. Angka "Cooldown" adalah jeda per user untuk command tersebut
 | `profil` | profile, me, saldo, balance | Lihat profil (tag/reply untuk cek user lain) | 3s |
 | `setnama <nama>` | setusername, namaku | Ubah nama profil | 5s |
 | `ping` | status | Cek bot aktif + latensi (ms) + uptime | 3s |
+| `donate` | donasi, qris, traktir | Kirim QRIS untuk donasi KM Studio (gambar di `assets/qris.png`) | 5s |
 
 > **Tampilan pesan:** semua balasan teks command dibungkus kerangka profesional otomatis:
 > ```
