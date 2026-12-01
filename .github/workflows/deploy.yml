@@ -45,6 +45,11 @@ jobs:
           TARGET=/home/justfarissss/apps/WhatsAppBotBARU
           mkdir -p "$TARGET/assets" 2>/dev/null || true
           if [ ! -w "$TARGET/assets" ]; then
+            echo "Folder assets belum writable, mencoba perbaiki permission..."
+            sudo -n chown -R "$(id -u):$(id -g)" "$TARGET/assets" 2>/dev/null || true
+            sudo -n chmod -R u+rwX "$TARGET/assets" 2>/dev/null || true
+          fi
+          if [ ! -w "$TARGET/assets" ]; then
             echo "::error::Folder assets tidak bisa ditulis oleh runner."
             echo "Jalankan di server:"
             echo "  sudo chown -R $(id -un):$(id -gn) $TARGET/assets"
