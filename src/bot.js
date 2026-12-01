@@ -2,6 +2,7 @@ import makeWASocket, {
   Browsers,
   DisconnectReason,
   fetchLatestBaileysVersion,
+  fetchLatestWaWebVersion,
   jidNormalizedUser,
   makeCacheableSignalKeyStore,
   useMultiFileAuthState
@@ -26,7 +27,21 @@ export async function startBot(app) {
 
   async function connect() {
     const { state, saveCreds } = await useMultiFileAuthState(config.authDir);
-    const { version } = await fetchLatestBaileysVersion().catch(() => ({}));
+
+    // WhatsApp Web menolak versi lama dengan 405 (Method Not Allowed).
+    // fetchLatestWaWebVersion mengambil versi WA Web terbaru dari sw.js.
+    let version;
+    try {
+      ({ version } = await fetchLatestWaWebVersion());
+      logger.info(`Memakai WA Web version: ${version.join('.')}`);
+    } catch (error) {
+      logger.warn('Gagal mengambil WA Web version terbaru, coba Baileys version:', error.message);
+      try {
+        ({ version } = await fetchLatestBaileysVersion());
+      } catch (fallbackError) {
+        logger.warn('Gagal mengambil version, pakai default Baileys:', fallbackError.message);
+      }
+    }
 
     const sock = makeWASocket({
       ...(version ? { version } : {}),
