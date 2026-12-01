@@ -1,5 +1,5 @@
 import { displayNumber } from '../../src/core/identity.js';
-import { participantLabel, withMentionAll } from '../../src/core/mentions.js';
+import { withMentionAll } from '../../src/core/mentions.js';
 
 export default {
   name: 'tagall',
@@ -18,7 +18,8 @@ export default {
       const jid = participant.id || participant.lid || participant.phoneNumber;
       if (jid) mentions.push(jid);
       const number = displayNumber(participant.phoneNumber || participant.id || participant.lid);
-      return `${index + 1}. ${participantLabel(participant)} (@${number})`;
+      // Hanya @nomor agar WhatsApp menampilkan nama kontak dan benar-benar men-tag.
+      return `${index + 1}. @${number}`;
     });
 
     const header = ctx.argText ? `📢 *${ctx.argText}*\n` : '📢 *TAG ALL*\n';
