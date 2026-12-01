@@ -28,17 +28,15 @@ export default {
     const text = `${header}\n${lines.join('\n')}\n\n@all`;
 
     // Kirim langsung via sock agar mentions tidak tersaring oleh decorator.
-    // contextInfo.mentionedJid diset eksplisit agar WhatsApp mengenali tiap @nomor.
+    // Hanya individual mentions; @all native (nonJidMentions) bisa mengganggu
+    // pengenalan mention di beberapa versi WhatsApp/Baileys.
     const content = {
       text,
-      mentions,
-      contextInfo: {
-        mentionedJid: mentions
-      }
+      mentions
     };
 
     try {
-      const sent = await ctx.app.sock.sendMessage(ctx.jid, content, { quoted: ctx.msg });
+      const sent = await ctx.app.sock.sendMessage(ctx.jid, content);
       ctx.app.messages.remember(sent);
     } catch (error) {
       // Fallback: kirim sebagai teks biasa tanpa mention
