@@ -1,5 +1,5 @@
 import { isJidGroup, jidNormalizedUser } from '@whiskeysockets/baileys';
-import { findParticipant, resolveJid } from './identity.js';
+import { findParticipant, normalizePhoneNumber, resolveJid } from './identity.js';
 
 const PHONE_PATTERN = /^\d{8,16}$/;
 const AMOUNT_PATTERN = /^-?\d{1,9}$/;
@@ -11,7 +11,7 @@ export async function resolveTargets(ctx, { allowNumbers = true } = {}) {
 
   if (allowNumbers) {
     for (const arg of ctx.args) {
-      const digits = arg.replace(/[+\s-]/g, '');
+      const digits = normalizePhoneNumber(arg.replace(/[+\s-]/g, ''));
       if (!arg.startsWith('@') && PHONE_PATTERN.test(digits)) raw.push(`${digits}@s.whatsapp.net`);
     }
   }

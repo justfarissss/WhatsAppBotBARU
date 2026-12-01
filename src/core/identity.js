@@ -91,3 +91,17 @@ export function isAdminParticipant(participant) {
 export function displayNumber(jid) {
   return jid ? jidDecode(jid)?.user || '' : '';
 }
+
+// Normalisasi nomor telepon Indonesia dari berbagai format input:
+//   0851...  -> 62851...
+//   +62 851-7970-0030 -> 6285179700030
+//   851... (tanpa 0/62) -> 62851...
+//   62851... -> tetap
+export function normalizePhoneNumber(raw) {
+  const digits = String(raw || '').replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.startsWith('62')) return digits;
+  if (digits.startsWith('0')) return `62${digits.slice(1)}`;
+  if (digits.startsWith('8') && digits.length >= 9 && digits.length <= 12) return `62${digits}`;
+  return digits;
+}

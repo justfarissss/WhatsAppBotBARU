@@ -1,5 +1,5 @@
 import { UserError } from '../../src/core/errors.js';
-import { displayNumber } from '../../src/core/identity.js';
+import { displayNumber, normalizePhoneNumber } from '../../src/core/identity.js';
 
 export default {
   name: 'add',
@@ -14,7 +14,7 @@ export default {
 
   async execute(ctx) {
     const numbers = [...new Set(
-      ctx.args.map((arg) => arg.replace(/\D/g, '')).filter((digits) => digits.length >= 8 && digits.length <= 16)
+      ctx.args.map((arg) => normalizePhoneNumber(arg)).filter((digits) => digits.length >= 8 && digits.length <= 16)
     )];
     if (!numbers.length) throw new UserError(`Contoh: ${ctx.config.prefix}add 6281234567890`);
 
