@@ -13,7 +13,7 @@ export default {
   description: 'Buat sticker dengan suara (audio full, tanpa potong durasi)',
   usage: '(gambar/video/sticker + audio)',
   tokenCost: 1,
-  cooldown: 15,
+  cooldown: 0,
 
   async execute(ctx) {
     const visual = findVisual(ctx);

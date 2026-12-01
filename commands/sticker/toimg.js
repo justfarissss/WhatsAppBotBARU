@@ -8,7 +8,7 @@ export default {
   description: 'Ubah sticker jadi gambar (frame pertama untuk sticker animasi)',
   usage: '(balas sticker)',
   tokenCost: 1,
-  cooldown: 5,
+  cooldown: 0,
 
   async execute(ctx) {
     const visual = findVisual(ctx);

@@ -9,7 +9,7 @@ export default {
   description: 'Ubah gambar, video, atau GIF jadi sticker',
   usage: '(kirim/balas gambar, video, atau GIF)',
   tokenCost: 1,
-  cooldown: 5,
+  cooldown: 0,
 
   async execute(ctx) {
     const visual = findVisual(ctx);
