@@ -19,6 +19,8 @@ services:
       # - core/database    -> cukup restart container
       # - dependency       -> npm ci di host, TANPA build/pull image
       - ./commands:/app/commands
+      # QRIS image untuk .donate
+      - ./assets:/app/assets:ro
       - ./src:/app/src
       - ./index.js:/app/index.js
       - ./node_modules:/app/node_modules
