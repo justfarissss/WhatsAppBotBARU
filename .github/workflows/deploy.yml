@@ -40,9 +40,20 @@ jobs:
         with:
           fetch-depth: 1
 
+      - name: Pastikan folder assets bisa ditulis runner
+        run: |
+          TARGET=/home/justfarissss/apps/WhatsAppBotBARU
+          if [ ! -w "$TARGET/assets" ]; then
+            echo "::error::Folder assets tidak bisa ditulis oleh runner."
+            echo "Jalankan di server:"
+            echo "  sudo chown -R $(id -un):$(id -gn) $TARGET/assets"
+            ls -ld "$TARGET/assets" || true
+            exit 1
+          fi
+
       - name: Sync source ke folder aplikasi
         run: |
-          rsync -a --delete \
+          rsync -a --delete --no-owner --no-group \
             --exclude='node_modules' \
             --exclude='actions-runner' \
             --exclude='auth' \
