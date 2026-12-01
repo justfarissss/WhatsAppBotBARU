@@ -154,23 +154,23 @@ export function formatSeconds(seconds) {
 export function formatServerInfo(info) {
   return [
     '🖥️ *SERVER INFO — KM Studio*',
-    '━━━━━━━━━━━━━━',
+
     `🧩 OS: ${info.os}`,
     `🌐 Kernel: ${info.kernel}`,
     `🏷️ Hostname: ${info.hostname}`,
     `⚙️ Arsitektur: ${info.arch} (${info.platform})`,
     `🕒 Uptime server: ${info.uptimeServer}`,
     `📈 Load average: ${info.loadAverage}`,
-    '━━━━━━━━━━━━━━',
+
     `🖲️ CPU: ${info.cpu}`,
     `🧠 RAM: ${info.memory}`,
     `📋 RAM detail: ${info.memoryDetail}`,
     `💾 Disk (/): ${info.disk}`,
-    '━━━━━━━━━━━━━━',
+
     `📍 IP lokal: ${info.ipLocal}`,
     `🌍 IP publik: ${info.ipPublic}`,
     `🏓 Ping ke 1.1.1.1: ${info.ping}`,
-    '━━━━━━━━━━━━━━',
+
     `🐳 Docker: ${info.docker}`,
     `📦 Compose: ${info.compose}`,
     `🟢 Node: ${info.node} | npm ${info.npm}`,

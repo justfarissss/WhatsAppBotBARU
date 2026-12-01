@@ -46,7 +46,7 @@ export default {
       return `${index + 1}. ${name} — ${account}`;
     });
 
-    const header = `👥 *DAFTAR ANGGOTA GRUP* (${participants.length} orang)\n━━━━━━━━━━━━━━`;
+    const header = `👥 *DAFTAR ANGGOTA GRUP* (${participants.length} orang)`;
 
     // Pecah pesan agar tidak melebihi batas panjang pesan WhatsApp.
     const chunkSize = 40;

@@ -1,4 +1,4 @@
-export const BRAND = 'KM STUDIO';
+export const BRAND = 'CLOVE BOT';
 export const CREATOR = 'Faris';
 export const CREATOR_WA = '6285179700030';
 

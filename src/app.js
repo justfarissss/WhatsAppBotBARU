@@ -22,6 +22,7 @@ export async function createApp({ config, logger, autoFlush = true }) {
     awaiting: new AwaitingStore(60000),
     messages: new MessageStore(),
     handledMessages: new MessageStore(),
+    contacts: new Map(),
     ownerIds: new Set([...config.ownerNumbers, ...config.godModeNumbers]),
     godIds: new Set(config.godModeNumbers),
     startedAt: Date.now(),

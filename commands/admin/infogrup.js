@@ -17,7 +17,7 @@ export default {
 
     return ctx.reply(
       `ℹ️ *INFO GRUP*\n` +
-      `━━━━━━━━━━━━━━\n` +
+
       `📛 Nama: ${meta.subject || '-'}\n` +
       `👑 Owner: ${owner ? displayNumber(owner) : '-'}\n` +
       `👥 Anggota: ${participants.length}\n` +

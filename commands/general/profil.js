@@ -36,7 +36,6 @@ export default {
 
     const text = [
       `👤 *${title}*`,
-      '━━━━━━━━━━━━━━',
       `📛 Nama/Username: ${user.name}`,
       `📱 Nomor: ${user.number || '-'}`,
       `⭐ Level: ${user.level}`,
@@ -44,7 +43,6 @@ export default {
       `🎟️ Token: ${user.god ? '∞ (mode god)' : formatNumber(user.tokens)}`,
       `💰 Uang: ${user.god ? '∞ (mode god)' : formatNumber(user.money)}`,
       `📅 Terdaftar: ${formatDate(user.registeredAt)}`,
-      '━━━━━━━━━━━━━━',
       `🏆 *Achievement* (${user.achievements.length})`,
       achievements
     ];

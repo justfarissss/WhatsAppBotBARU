@@ -110,7 +110,7 @@ test('daftar memberi 50 token; command info gratis, game/sticker/download memoto
   assert.equal(app.repo.get(MEMBER).number, MEMBER);
 
   await send(MEMBER, '.menu');
-  assert.match(lastText(), /KM STUDIO/);
+  assert.match(lastText(), /CLOVE BOT/);
   assert.equal(app.repo.get(MEMBER).tokens, 50);
 
   await send(MEMBER, '.profil');
@@ -302,7 +302,7 @@ test('menu user biasa menyembunyikan command khusus owner', async (t) => {
   const { send, lastText } = await setup(t);
   await send(MEMBER, '.daftar');
   await send(MEMBER, '.menu');
-  assert.match(lastText(), /KM STUDIO/);
+  assert.match(lastText(), /CLOVE BOT/);
   assert.match(lastText(), /DAFTAR MENU/);
   assert.match(lastText(), /gamesmenu/);
   assert.doesNotMatch(lastText(), /ownermenu|serverinfo|MENU OWNER/);
