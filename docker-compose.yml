@@ -13,7 +13,7 @@ services:
       - ./auth:/app/auth
       - ./data:/app/data
       # Kredensial Firebase (read-only)
-      - ./secrets/firebase-service-account.json:/app/secrets/firebase.json:ro
+      - ./secrets/firebase.json:/app/secrets/firebase.json:ro
       # Semua kode & dependency dari host:
       # - command/service -> hot reload
       # - core/database    -> cukup restart container
