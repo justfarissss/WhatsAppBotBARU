@@ -50,17 +50,18 @@ export default {
           .join('\n')
       : '_Belum ada achievement_';
 
+    const label = (name) => name.padEnd(7, ' ');
     const text = [
       '🦋 ━━━ ⦗ 𝐏𝐑𝐎𝐅𝐈𝐋 ⦘ ━━━ 🦋',
       `_"${user.name}"_`,
       '',
-      `✧ Nama   : ${user.name}`,
-      `✧ Nomor  : ${user.number || '-'}`,
-      `✧ Level  : ${user.level}`,
-      `✧ XP     : ${formatNumber(user.xp)} / ${formatNumber(next)} (${progress}%)`,
-      `✧ Token  : ${user.god ? '∞ (mode god)' : formatNumber(user.tokens)}`,
-      `✧ Uang   : ${user.god ? '∞ (mode god)' : formatNumber(user.money)}`,
-      `✧ Daftar : ${formatDate(user.registeredAt)}`,
+      `✧ ${label('Nama')} : ${user.name}`,
+      `✧ ${label('Nomor')} : ${user.number || '-'}`,
+      `✧ ${label('Level')} : ${user.level}`,
+      `✧ ${label('XP')} : ${formatNumber(user.xp)} / ${formatNumber(next)} (${progress}%)`,
+      `✧ ${label('Token')} : ${user.god ? '∞ (mode god)' : formatNumber(user.tokens)}`,
+      `✧ ${label('Uang')} : ${user.god ? '∞ (mode god)' : formatNumber(user.money)}`,
+      `✧ ${label('Daftar')} : ${formatDate(user.registeredAt)}`,
       '',
       `🏆 *Achievement* (${user.achievements.length})`,
       achievements

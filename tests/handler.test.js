@@ -115,7 +115,7 @@ test('daftar memberi 50 token; command info gratis, game/sticker/download memoto
 
   await send(MEMBER, '.profil');
   assert.equal(app.repo.get(MEMBER).tokens, 50);
-  assert.match(lastText(), /Token  : 50/);
+  assert.match(lastText(), /Token   : 50/);
 
   app.economy.addMoney(app.repo.get(MEMBER), 50000);
   await send(MEMBER, '.coinflip 1000');
@@ -188,7 +188,7 @@ test('global cooldown 5 detik berlaku lintas command, owner bebas', async (t) =>
   app.cooldowns.clear(`global:${MEMBER}`);
 
   await send(MEMBER, '.profil');
-  assert.match(lastText(), /Token  : 50/);
+  assert.match(lastText(), /Token   : 50/);
 
   await send(MEMBER, '.menu');
   assert.match(lastText(), /Tunggu \d+ detik lagi sebelum mengirim command lain/);
@@ -331,7 +331,7 @@ test('give transfer uang via tag dan profil bisa melihat user lain', async (t) =
   assert.equal(app.repo.get(ADMIN).money, 3000);
 
   await send(MEMBER, '.profil @admin', { mentions: [dm(ADMIN)] });
-  assert.match(lastText(), /Nomor  : 6282222222222/);
+  assert.match(lastText(), /Nomor   : 6282222222222/);
 });
 
 test('give menolak transfer ke diri sendiri', async (t) => {
