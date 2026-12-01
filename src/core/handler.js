@@ -145,7 +145,10 @@ async function runCommandInner(app, ctx) {
   const { prefix } = app.config;
   const reply = (text) => ctx.reply(text);
 
-  if (command.ownerOnly && !ctx.isOwner) return reply('⛔ Command ini khusus owner bot.');
+  if (command.ownerOnly && !ctx.isOwner) {
+    app.logger.tag('COMMAND').warn(`${command.name} | ditolak | bukan owner | user=${sender.userId}`);
+    return reply('⛔ Command ini khusus owner bot. Tidak bisa dipakai sembarangan.');
+  }
   if (command.groupOnly && !isGroup) return reply('👥 Command ini hanya bisa dipakai di dalam grup.');
   if (command.privateOnly && isGroup) return reply('💬 Command ini hanya bisa dipakai di chat pribadi.');
   if (command.requireRegister && !user && !ctx.isGod) return reply(`📝 Kamu belum terdaftar. Ketik *${prefix}daftar* dulu ya.`);
@@ -161,7 +164,10 @@ async function runCommandInner(app, ctx) {
     ctx.groupMeta = meta;
     ctx.isGroupAdmin = isAdminParticipant(findParticipant(meta.participants, sender));
     ctx.isBotAdmin = isAdminParticipant(findParticipant(meta.participants, getBotIds(app.sock)));
-    if (command.adminOnly && !ctx.isGroupAdmin && !ctx.isOwner) return reply('🛡️ Command ini hanya untuk admin grup.');
+    if (command.adminOnly && !ctx.isGroupAdmin) {
+      app.logger.tag('COMMAND').warn(`${command.name} | ditolak | bukan admin grup | user=${sender.userId} | chat=${jid}`);
+      return reply('🛡️ Command ini hanya untuk admin grup. Tidak bisa dipakai sembarangan.');
+    }
     if (command.botAdminRequired && !ctx.isBotAdmin) return reply('🤖 Jadikan bot sebagai admin grup dulu.');
   }
 

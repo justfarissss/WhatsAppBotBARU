@@ -64,14 +64,22 @@ export async function resolveSender(sock, msg) {
   return identityOf(pnJid, lidJid);
 }
 
+function jidDigits(value) {
+  return String(value || '').replace(/\D/g, '');
+}
+
 export function findParticipant(participants = [], identity = {}) {
   const wanted = [identity.pnJid, identity.lidJid].filter(Boolean).map((jid) => jidNormalizedUser(jid));
-  if (!wanted.length) return undefined;
+  const wantedDigits = [identity.pnJid, identity.lidJid].filter(Boolean).map(jidDigits).filter(Boolean);
+  if (!wanted.length && !wantedDigits.length) return undefined;
 
   return participants.find((participant) =>
     [participant.id, participant.lid, participant.phoneNumber]
       .filter(Boolean)
-      .some((value) => wanted.includes(jidNormalizedUser(value)))
+      .some((value) => {
+        const normalized = jidNormalizedUser(value);
+        return wanted.includes(normalized) || wantedDigits.includes(jidDigits(value));
+      })
   );
 }
 

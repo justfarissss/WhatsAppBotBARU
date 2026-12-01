@@ -253,6 +253,11 @@ test('command admin grup: member ditolak, admin boleh hidetag ke semua anggota',
   assert.match(hidetag.content.text, /halo semua/);
   assert.match(hidetag.content.text, /@all/);
   assert.equal(hidetag.content.mentionAll, true);
+
+  // Owner yang bukan admin grup juga tidak boleh memakai command admin grup.
+  await send(OWNER, '.daftar', { group: true });
+  await send(OWNER, '.hidetag halo semua', { group: true });
+  assert.match(lastText(), /hanya untuk admin grup/);
 });
 
 test('infogrup dan tagall membaca metadata grup yang benar', async (t) => {
