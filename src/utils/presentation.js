@@ -94,11 +94,6 @@ export function buildMenuText({ sections = [], prefix, compact = true, uptime } 
     `✧ Time   : ${timeStr}`,
     `✧ Uptime : ${uptimeStr}`,
     '━━━━━━━━━━━━━━━━━━━━',
-    '',
-    '[ 🔮 *KETERANGAN KEKUATAN* ]',
-    '❧ 💨 = Membutuhkan Limit',
-    '❧ 🌸 = Akses VIP (Immortal)',
-    '❧ 👑 = Otoritas Controller (Admin)',
     ''
   ];
 
