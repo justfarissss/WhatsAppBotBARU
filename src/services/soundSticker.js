@@ -60,9 +60,9 @@ export async function sendSoundSticker(app, jid, { webp, isAnimated, audio, seco
   }
 }
 
-// Batas media WhatsApp (~16 MB). Audio tetap diproses penuh; kalau melebihi
-// batas ini, bitrate diturunkan otomatis supaya durasi tidak dipotong.
-const MAX_AUDIO_BYTES = 15 * 1024 * 1024;
+// Berdasarkan uji komunitas, audio sound sticker di atas ~950 KB tidak diputar
+// oleh WhatsApp. Durasi tetap diproses penuh; bitrate yang diturunkan otomatis.
+const MAX_AUDIO_BYTES = 900 * 1024;
 const MIN_OPUS_BITRATE = 6000;
 const MAX_OPUS_BITRATE = 48000;
 const BITRATE_STEP = 1000;
@@ -148,7 +148,7 @@ export async function toOpusOgg(buffer, maxSeconds = 0) {
       }
     }
     if (data.length > MAX_AUDIO_BYTES) {
-      throw new UserError('Audio terlalu panjang untuk batas media WhatsApp (15 MB). Coba audio yang lebih pendek.');
+      throw new UserError('Audio terlalu panjang untuk sticker suara (batas audio WhatsApp ~900 KB). Coba audio yang lebih pendek.');
     }
 
     const info = await probeAudio(output);

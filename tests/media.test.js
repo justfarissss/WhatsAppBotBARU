@@ -82,7 +82,27 @@ test('audio sticker tidak dipotong: durasi penuh dipertahankan', async (t) => {
     ]);
     const result = await toOpusOgg(await readFile(source));
     assert.ok(result.seconds >= 62, `durasi harus penuh, dapat ${result.seconds} detik`);
-    assert.ok(result.buffer.length < 15 * 1024 * 1024, `ukuran: ${result.buffer.length}`);
+    assert.ok(result.buffer.length < 900 * 1024, `ukuran: ${result.buffer.length}`);
+    assert.equal(result.buffer.subarray(0, 4).toString(), 'OggS');
+  });
+});
+
+test('audio panjang tetap penuh: bitrate turun, durasi tidak dipotong', async (t) => {
+  if (!(await ffmpegAvailable())) {
+    t.skip('ffmpeg tidak ditemukan di PATH');
+    return;
+  }
+
+  await withTempDir(async (dir) => {
+    const source = path.join(dir, 'five-minutes.mp3');
+    await runProcess(config.tools.ffmpeg, [
+      '-hide_banner', '-nostdin', '-y',
+      '-f', 'lavfi', '-i', 'sine=frequency=440:duration=300',
+      '-c:a', 'libmp3lame', source
+    ]);
+    const result = await toOpusOgg(await readFile(source));
+    assert.ok(result.seconds >= 300, `durasi 5 menit harus utuh, dapat ${result.seconds} detik`);
+    assert.ok(result.buffer.length < 900 * 1024, `audio harus tetap di bawah batas WhatsApp, ukuran: ${result.buffer.length}`);
     assert.equal(result.buffer.subarray(0, 4).toString(), 'OggS');
   });
 });

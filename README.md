@@ -403,7 +403,7 @@ Cara pakai:
 - **Video + caption `.saudio`**: bot memakai **seluruh** suara dari video, tanpa dipotong.
 - **Gambar/video + caption `.saudio`, sambil membalas sebuah audio/voice note**: bot memakai **seluruh** audio yang dibalas, tanpa batas durasi dari bot.
 - **Balas gambar/sticker dengan `.saudio`**: bot meminta audio dalam 60 detik (itu waktu tunggu, bukan batas durasi audio). Kirim audio atau voice note, dan token dikembalikan jika waktu habis.
-- **Audio panjang**: durasi tidak dipotong. Kalau file audio melebihi batas media WhatsApp (~16 MB), bitrate diturunkan otomatis (hingga 6 kbps) supaya seluruh audio tetap terkirim. Audio yang sangat panjang sampai tetap melebihi 15 MB akan ditolak dengan pesan jelas.
+- **Audio panjang**: durasi tidak dipotong. WhatsApp membatasi file audio sound sticker sekitar **900 KB** (bukan batas durasi), jadi bitrate diturunkan otomatis (48k → 6k) supaya seluruh audio tetap muat. Dengan bitrate terendah, audio hingga sekitar **18–20 menit** masih bisa dikirim utuh. Di atas itu batas fisik WhatsApp, bukan batas bot, dan bot memberi pesan jelas.
 - **Catatan visual**: untuk video, sticker animasi tetap dibatasi ukuran sticker WhatsApp (~1 MB), jadi bagian visual bisa lebih pendek dari audionya. Audio tetap diproses penuh.
 
 Catatan teknis (penting):
@@ -414,7 +414,7 @@ Catatan teknis (penting):
 
 **Kenapa sebagian sticker suara tidak berbunyi?** Penyebab paling umum bukan file bot, melainkan **penerima belum mendapat fitur sound sticker** (masih rollout bertahap WhatsApp) atau membukanya di **WhatsApp Web/desktop** yang tidak memutar audio sticker. Coba di HP Android/iOS yang sudah punya fitur tersebut.
 
-Kondisi sisi bot yang sudah dijaga: audio wajib Opus mono 48kHz di OGG, mimetype persis `audio/ogg; codecs=opus`, cover art dibuang (`-vn -map 0:a:0 -map_metadata -1`), durasi **tidak dipotong**, dan `seconds` diambil dari `ffprobe`. Untuk audio panjang, bitrate diturunkan otomatis (48k → 6k) agar seluruh durasi tetap muat di batas media WhatsApp. Kalau audio sumber tidak punya stream audio, bot menolak dengan pesan jelas.
+Kondisi sisi bot yang sudah dijaga: audio wajib Opus mono 48kHz di OGG, mimetype persis `audio/ogg; codecs=opus`, cover art dibuang (`-vn -map 0:a:0 -map_metadata -1`), durasi **tidak dipotong**, dan `seconds` diambil dari `ffprobe`. Untuk audio panjang, bitrate diturunkan otomatis (48k → 6k) agar seluruh durasi tetap muat di bawah batas audio sound sticker WhatsApp (~900 KB). Kalau audio sumber tidak punya stream audio, bot menolak dengan pesan jelas.
 
 ---
 
