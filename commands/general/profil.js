@@ -44,8 +44,7 @@ export default {
     const achievements = user.achievements.length
       ? user.achievements
           .map((item, index) => {
-            const source = item.by && item.by !== 'system' ? ' (diberikan owner)' : '';
-            return `${index + 1}. ${achievementEmoji(item.key)} *${item.name}* — ${formatDate(item.at)}${source}`;
+            return `${index + 1}. ${achievementEmoji(item.key)} *${item.name}* — ${formatDate(item.at)}`;
           })
           .join('\n')
       : '_Belum ada achievement_';
