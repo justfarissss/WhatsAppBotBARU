@@ -53,16 +53,12 @@ jobs:
           fi
 
       - name: Sync source ke folder aplikasi
+        working-directory: /home/justfarissss/apps/WhatsAppBotBARU
+        env:
+          GIT_TERMINAL_PROMPT: '0'
         run: |
-          rsync -a --delete --no-owner --no-group \
-            --exclude='node_modules' \
-            --exclude='actions-runner' \
-            --exclude='auth' \
-            --exclude='data' \
-            --exclude='secrets' \
-            --exclude='.env' \
-            --exclude='.git' \
-            ./ /home/justfarissss/apps/WhatsAppBotBARU/
+          git fetch --prune origin main
+          git reset --hard origin/main
 
       - name: Setup Node 24 (hanya kalau dependency berubah)
         if: needs.changes.outputs.deps == 'true' || github.event_name == 'workflow_dispatch'

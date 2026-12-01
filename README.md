@@ -475,15 +475,12 @@ Supaya perubahan command/service langsung aktif tanpa restart, `commands/` dan `
 Setup sekali di server:
 
 ```bash
-# 1. Install rsync
-sudo apt install -y rsync
-
-# 2. Tambah user runner ke grup docker (logout/login ulang setelah ini)
+# 1. Tambah user runner ke grup docker (logout/login ulang setelah ini)
 sudo usermod -aG docker $USER
 newgrp docker
 docker ps    # harus jalan tanpa sudo
 
-# 3. PASANG RUNNER DI LUAR FOLDER PROJECT (contoh ~/actions-runner),
+# 2. PASANG RUNNER DI LUAR FOLDER PROJECT (contoh ~/actions-runner),
 #    jangan di dalam ~/apps/WhatsAppBotBARU, karena package.json project
 #    bertipe module dan bisa membuat RunnerService.js error ESM.
 #    Di GitHub: repo → Settings → Actions → Runners → New self-hosted runner → Linux.
@@ -500,9 +497,9 @@ Seluruh `src/`, `index.js`, dan `node_modules/` di-bind-mount dari host ke conta
 
 | Perubahan | Tindakan | Estimasi |
 |---|---|---|
-| Command / `src/services/` | rsync → **hot reload otomatis** | ~10 detik |
-| `index.js` / `src/` lainnya | rsync + `docker compose restart` | ~20 detik |
-| `package.json` / `package-lock.json` | rsync + `npm ci --omit=dev` **di host** + recreate container | ~30–60 detik (npm cache) |
+| Command / `src/services/` | `git reset --hard origin/main` → **hot reload otomatis** | ~10 detik |
+| `index.js` / `src/` lainnya | `git reset` + `docker compose restart` | ~20 detik |
+| `package.json` / `package-lock.json` | `git reset` + `npm ci --omit=dev` **di host** + recreate container | ~30–60 detik (npm cache) |
 
 Tidak ada `docker build`, tidak ada `docker pull`, tidak ada GHCR. Itu menghilangkan step `Extracting` ratusan layer yang sebelumnya memakan waktu bermenit.
 
@@ -517,7 +514,9 @@ docker compose up -d
 
 Kalau image sudah ada, cukup `npm ci` sekali saat pertama kali pindah ke compose terbaru.
 
-File `.env`, `secrets/`, `auth/`, dan `data/` **tidak pernah** disentuh rsync, jadi kredensial & sesi login aman.
+File `.env`, `secrets/`, `auth/`, dan `data/` **tidak pernah** disentuh `git reset` karena tidak di-track Git, jadi kredensial & sesi login aman.
+
+> Workflow memakai `git fetch` + `git reset --hard origin/main` di folder aplikasi. Artinya perubahan manual pada file yang di-track (misalnya `docker-compose.yml`) akan tertimpa saat deploy. Untuk konfigurasi khusus server, gunakan `.env` atau `docker-compose.override.yml` (tidak di-track).
 
 Setelah runner aktif, cukup `git push origin main` dari laptop. Cek dari server:
 
