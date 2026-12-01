@@ -76,7 +76,6 @@ function formatUptime(seconds) {
 function commandBadge(command) {
   const badges = [];
   if (command?.tokenCost > 0) badges.push('💨');
-  if (command?.adminOnly || command?.ownerOnly) badges.push('👑');
   return badges.length ? ` ${badges.join(' ')}` : '';
 }
 
@@ -111,8 +110,6 @@ export function buildMenuText({ sections = [], prefix, compact = true, uptime } 
 
   // Pad dengan zero-width space agar WhatsApp memunculkan "Baca selengkapnya"
   // dan menu tidak langsung terbuka penuh (collapse).
-  const collapse = '\n' + '\u200b'.repeat(2500);
-  // Collapse dipasang setelah header agar "Baca selengkapnya" muncul
-  // sebelum daftar command (command tersembunyi sampai dibuka).
-  return ([...header].join('\n').trim()) + collapse + '\n' + [...body].join('\n').trim();
+  // Tidak pakai zero-width padding: WhatsApp merendernya sebagai baris kosong besar.
+  return ([...header, ...body].join('\n').trim());
 }
