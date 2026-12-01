@@ -110,7 +110,7 @@ test('daftar memberi 50 token; command info gratis, game/sticker/download memoto
   assert.equal(app.repo.get(MEMBER).number, MEMBER);
 
   await send(MEMBER, '.menu');
-  assert.match(lastText(), /CLOVE BOT/);
+  assert.match(lastText(), /M U L A I/);
   assert.equal(app.repo.get(MEMBER).tokens, 50);
 
   await send(MEMBER, '.profil');
@@ -201,7 +201,7 @@ test('global cooldown 5 detik berlaku lintas command, owner bebas', async (t) =>
   await send(OWNER, '.ping');
   assert.match(lastText(), /Pong/);
   await send(OWNER, '.menu');
-  assert.match(lastText(), /DAFTAR MENU/);
+  assert.match(lastText(), /D A F T A R/);
 });
 
 test('token habis menghentikan command berbayar', async (t) => {
@@ -302,8 +302,8 @@ test('menu user biasa menyembunyikan command khusus owner', async (t) => {
   const { send, lastText } = await setup(t);
   await send(MEMBER, '.daftar');
   await send(MEMBER, '.menu');
-  assert.match(lastText(), /CLOVE BOT/);
-  assert.match(lastText(), /DAFTAR MENU/);
+  assert.match(lastText(), /M U L A I/);
+  assert.match(lastText(), /D A F T A R/);
   assert.match(lastText(), /gamesmenu/);
   assert.doesNotMatch(lastText(), /ownermenu|serverinfo|MENU OWNER/);
 });

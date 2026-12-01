@@ -18,11 +18,12 @@ export default {
 
     const text = buildMenuText({
       sections: [
-        { title: 'MULAI', icon: '🚀', commands: start },
-        { title: 'DAFTAR MENU', icon: '📜', commands: menus }
+        { title: 'M U L A I', icon: '🚀', commands: start },
+        { title: 'D A F T A R  M E N U', icon: '📜', commands: menus }
       ],
       prefix: ctx.config.prefix,
-      compact: true
+      compact: true,
+      uptime: (Date.now() - ctx.app.startedAt) / 1000
     });
 
     return ctx.reply(text);

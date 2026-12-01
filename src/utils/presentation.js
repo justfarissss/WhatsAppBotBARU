@@ -13,13 +13,13 @@ export const CATEGORY_ICONS = {
 };
 
 export const CATEGORY_TITLES = {
-  general: 'MENU UMUM',
-  economy: 'MENU EKONOMI',
-  games: 'MENU GAME',
-  sticker: 'MENU STICKER',
-  download: 'MENU DOWNLOAD',
-  admin: 'MENU ADMIN GRUP',
-  owner: 'MENU OWNER'
+  general: 'B A S I C  I N F O',
+  economy: 'E C O N O M Y',
+  games: 'G A M E S',
+  sticker: 'S T I C K E R',
+  download: 'D O W N L O A D',
+  admin: 'C O N T R O L L E R',
+  owner: 'O W N E R'
 };
 
 export function commandIcon(command) {
@@ -33,7 +33,7 @@ export function commandTitle(command) {
 // Membungkus balasan teks menjadi box rapi. Idempotent: tidak membungkus dua kali.
 export function styleText(text, command, { brand = BRAND } = {}) {
   const raw = String(text ?? '').trim();
-  if (!raw || raw.startsWith('╔')) return raw;
+  if (!raw || raw.startsWith('╔') || raw.startsWith('🦋')) return raw;
 
   const icon = commandIcon(command);
   const title = commandTitle(command);
@@ -55,35 +55,64 @@ export function section(title, lines, icon = '✪') {
   ].join('\n');
 }
 
-export function buildMenuText({ sections, prefix, compact = true } = {}) {
-  const header = compact
-    ? [
-        `╔══✪〘 ${BRAND} 〙✪══`,
-        '║',
-        `╠➥ Creator: ${CREATOR} • wa.me/${CREATOR_WA}`,
-        `╠➥ Prefix: *${prefix}*`,
-        '╠➥ Token 1: game/download/sticker',
-        '║'
-      ]
-    : [
-        `╔══✪〘 ${BRAND} 〙✪══`,
-        '║',
-        `╠➥ 🤖 *${BRAND}* — WhatsApp Bot`,
-        `╠➥ CREATOR : ${CREATOR}`,
-        `╠➥ wa.me/${CREATOR_WA}`,
-        `╠➥ Prefix: *${prefix}*`,
-        '║'
-      ];
+function formatDateID(date) {
+  const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  return `${days[date.getDay()]}, ${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear()}`;
+}
 
-  const body = sections.flatMap(({ title, commands, icon }) => {
-    const lines = commands.map((command) => {
-      if (compact) return `*${prefix}${command.name}*`;
+function formatTimeID(date) {
+  return date.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false }) + ' WIB';
+}
+
+function formatUptime(seconds) {
+  const total = Math.max(0, Math.floor(Number(seconds) || 0));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  return `${String(h).padStart(2, '0')}h ${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s`;
+}
+
+function commandBadge(command) {
+  const badges = [];
+  if (command?.tokenCost > 0) badges.push('💨');
+  if (command?.adminOnly || command?.ownerOnly) badges.push('👑');
+  return badges.length ? ` ${badges.join(' ')}` : '';
+}
+
+export function buildMenuText({ sections = [], prefix, compact = true, uptime } = {}) {
+  const now = new Date();
+  const dateStr = formatDateID(now);
+  const timeStr = formatTimeID(now);
+  const uptimeStr = formatUptime(uptime ?? 0);
+
+  const header = [
+    '🦋 ━━━ ⦗ 𝐂𝐋𝐎𝐕𝐄 𝐒𝐘𝐒𝐓𝐄𝐌 ⦘ ━━━ 🦋',
+    `_"Death is just a concept, right?"_`,
+    '',
+    `✧ Date   : ${dateStr}`,
+    `✧ Time   : ${timeStr}`,
+    `✧ Uptime : ${uptimeStr}`,
+    '━━━━━━━━━━━━━━━━━━━━',
+    '',
+    '[ 🔮 *KETERANGAN KEKUATAN* ]',
+    '❧ 💨 = Membutuhkan Limit',
+    '❧ 🌸 = Akses VIP (Immortal)',
+    '❧ 👑 = Otoritas Controller (Admin)',
+    ''
+  ];
+
+  const body = [];
+  for (const { title, commands, icon } of sections) {
+    const label = title ? title.toUpperCase() : '';
+    body.push(`✦ ── *[ ${label} ]*`);
+    for (const command of commands || []) {
       const usage = command.usage ? ` ${command.usage}` : '';
-      const description = command.description ? ` — ${command.description}` : '';
-      return `*${prefix}${command.name}${usage}*${description}`;
-    });
-    return section(title, lines, icon).split('\n');
-  });
+      const badge = commandBadge(command);
+      body.push(`⋫ ${prefix}${command.name}${usage}${badge}`);
+    }
+    body.push('');
+  }
 
-  return [...header, ...body, `╚═〘 ${BRAND} 〙`].join('\n');
+  return [...header, ...body].join('\n').trim();
 }

@@ -15,6 +15,7 @@ export function buildSubmenu(ctx, category, { title, icon } = {}) {
   return buildMenuText({
     sections: [{ title: sectionTitle, icon: sectionIcon, commands }],
     prefix: ctx.config.prefix,
-    isOwner: ctx.isOwner
+    isOwner: ctx.isOwner,
+    uptime: (Date.now() - ctx.app.startedAt) / 1000
   });
 }
