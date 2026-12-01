@@ -60,46 +60,75 @@ export async function sendSoundSticker(app, jid, { webp, isAnimated, audio, seco
   }
 }
 
-const MAX_AUDIO_BYTES = 900 * 1024;
-const MAX_AUDIO_SECONDS = 60;
+// Batas media WhatsApp (~16 MB). Audio tetap diproses penuh; kalau melebihi
+// batas ini, bitrate diturunkan otomatis supaya durasi tidak dipotong.
+const MAX_AUDIO_BYTES = 15 * 1024 * 1024;
+const MIN_OPUS_BITRATE = 6000;
+const MAX_OPUS_BITRATE = 48000;
+const BITRATE_STEP = 1000;
 
-async function encodeOpus(input, output, maxSeconds, bitrate) {
-  await runProcess(config.tools.ffmpeg, [
+async function encodeOpus(input, output, { maxSeconds = 0, bitrate = MAX_OPUS_BITRATE, timeoutMs = 120000 } = {}) {
+  const args = [
     '-hide_banner', '-nostdin', '-y', '-i', input,
-    '-vn', '-map', '0:a:0', '-map_metadata', '-1', '-t', String(maxSeconds),
-    '-avoid_negative_ts', 'make_zero',
-    '-c:a', 'libopus', '-b:a', bitrate, '-ac', '1', '-ar', '48000',
-    '-f', 'ogg', output
-  ], { timeoutMs: 120000 });
+    '-vn', '-map', '0:a:0', '-map_metadata', '-1',
+    '-avoid_negative_ts', 'make_zero'
+  ];
+  if (maxSeconds > 0) args.push('-t', String(maxSeconds));
+  args.push(
+    '-c:a', 'libopus', '-b:a', String(bitrate), '-vbr', 'constrained',
+    '-ac', '1', '-ar', '48000', '-f', 'ogg', output
+  );
+  await runProcess(config.tools.ffmpeg, args, { timeoutMs });
+}
+
+function chooseBitrate(durationSeconds) {
+  if (!Number.isFinite(durationSeconds) || durationSeconds <= 0) return MAX_OPUS_BITRATE;
+  // Sisakan ruang untuk overhead container dan variasi VBR.
+  const budgetBits = MAX_AUDIO_BYTES * 8 * 0.9;
+  const raw = Math.floor(budgetBits / durationSeconds);
+  const clamped = Math.min(MAX_OPUS_BITRATE, Math.max(MIN_OPUS_BITRATE, raw));
+  return Math.max(MIN_OPUS_BITRATE, Math.floor(clamped / BITRATE_STEP) * BITRATE_STEP);
+}
+
+function encodeTimeout(durationSeconds) {
+  if (!Number.isFinite(durationSeconds) || durationSeconds <= 0) return 10 * 60 * 1000;
+  return Math.min(30 * 60 * 1000, Math.max(2 * 60 * 1000, Math.round(durationSeconds * 2000 + 60000)));
 }
 
 async function probeAudio(file) {
   try {
     const { stdout } = await runProcess('ffprobe', [
       '-v', 'error', '-select_streams', 'a:0',
-      '-show_entries', 'stream=codec_name:format=duration',
+      '-show_entries', 'stream=codec_name,duration:format=duration',
       '-of', 'json', file
     ], { timeoutMs: 30000 });
     const parsed = JSON.parse(stdout || '{}');
+    const streamDuration = Number(parsed.streams?.[0]?.duration) || 0;
+    const formatDuration = Number(parsed.format?.duration) || 0;
     return {
       codec: parsed.streams?.[0]?.codec_name || '',
-      duration: Number(parsed.format?.duration || 0)
+      duration: Math.max(streamDuration, formatDuration)
     };
   } catch {
     return { codec: '', duration: 0 };
   }
 }
 
-export async function toOpusOgg(buffer, requestedSeconds) {
-  const maxSeconds = Math.min(MAX_AUDIO_SECONDS, Math.max(1, Number(requestedSeconds) || 60));
+export async function toOpusOgg(buffer, maxSeconds = 0) {
+  const limit = Number(maxSeconds) > 0 ? Math.max(1, Number(maxSeconds)) : 0;
 
   return withTempDir(async (dir) => {
     const input = path.join(dir, 'input');
     const output = path.join(dir, 'output.ogg');
     await writeFile(input, buffer);
 
+    const source = await probeAudio(input);
+    const planned = limit > 0 && source.duration > 0 ? Math.min(source.duration, limit) : source.duration;
+    let bitrate = chooseBitrate(planned);
+    const timeoutMs = encodeTimeout(planned);
+
     try {
-      await encodeOpus(input, output, maxSeconds, '48k');
+      await encodeOpus(input, output, { maxSeconds: limit, bitrate, timeoutMs });
     } catch (error) {
       if (/matches no streams|does not contain any stream/i.test(error.stderr || '')) {
         throw new UserError('Media ini tidak punya audio.', { cause: error });
@@ -109,12 +138,17 @@ export async function toOpusOgg(buffer, requestedSeconds) {
 
     let data = await readFile(output);
     if (data.length > MAX_AUDIO_BYTES) {
-      // WhatsApp menolak/membungkam audio sticker di atas ~1MB. Turunkan bitrate.
-      await encodeOpus(input, output, maxSeconds, '32k');
-      data = await readFile(output);
+      // Durasi tidak dipotong: bitrate yang diturunkan sampai muat.
+      const ratio = MAX_AUDIO_BYTES / data.length;
+      const lower = Math.max(MIN_OPUS_BITRATE, Math.floor((bitrate * ratio * 0.9) / BITRATE_STEP) * BITRATE_STEP);
+      if (lower < bitrate) {
+        bitrate = lower;
+        await encodeOpus(input, output, { maxSeconds: limit, bitrate, timeoutMs });
+        data = await readFile(output);
+      }
     }
     if (data.length > MAX_AUDIO_BYTES) {
-      throw new UserError('Audio terlalu besar untuk sticker suara. Coba audio yang lebih pendek.');
+      throw new UserError('Audio terlalu panjang untuk batas media WhatsApp (15 MB). Coba audio yang lebih pendek.');
     }
 
     const info = await probeAudio(output);
@@ -122,15 +156,10 @@ export async function toOpusOgg(buffer, requestedSeconds) {
       throw new UserError('Format audio tidak didukung WhatsApp untuk sticker suara.');
     }
 
-    const seconds = Math.max(1, Math.min(maxSeconds, Math.round(info.duration || parseDuration('') || maxSeconds)));
+    const duration = info.duration || planned || 1;
+    const seconds = Math.max(1, Math.round(limit > 0 ? Math.min(duration, limit) : duration));
     return { buffer: data, seconds };
   });
-}
-
-function parseDuration(stderr) {
-  const match = /Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/.exec(stderr || '');
-  if (!match) return null;
-  return Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3]);
 }
 
 function varint(value) {

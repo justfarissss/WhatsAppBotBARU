@@ -74,9 +74,7 @@ export const config = {
   media: {
     maxMp3Seconds: 600,
     maxMp4Seconds: number(env.MAX_MP4_SECONDS, 600),
-    // Maksimal 60 detik (batas aman ukuran ~1MB dengan bitrate 48k).
-    soundStickerSeconds: Math.min(60, number(env.SOUND_STICKER_SECONDS, 60)),
-    soundStickerAnimatedSeconds: Math.min(60, number(env.SOUND_STICKER_ANIMATED_SECONDS, 10)),
+    // Audio sticker diproses penuh tanpa batas durasi dari bot.
     // FPS sticker animasi (maks 30, biar mulus)
     stickerFps: Math.min(30, Math.max(10, number(env.STICKER_FPS, 30)))
   }

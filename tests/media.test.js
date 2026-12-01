@@ -67,7 +67,7 @@ test('konversi media ke sticker (gambar, video, metadata, audio opus)', async (t
   });
 });
 
-test('audio sticker bisa sampai 60 detik dan dipotong di batas', async (t) => {
+test('audio sticker tidak dipotong: durasi penuh dipertahankan', async (t) => {
   if (!(await ffmpegAvailable())) {
     t.skip('ffmpeg tidak ditemukan di PATH');
     return;
@@ -80,9 +80,9 @@ test('audio sticker bisa sampai 60 detik dan dipotong di batas', async (t) => {
       '-f', 'lavfi', '-i', 'sine=frequency=440:duration=62',
       '-c:a', 'libmp3lame', source
     ]);
-    const result = await toOpusOgg(await readFile(source), 60);
-    assert.equal(result.seconds, 60);
-    assert.ok(result.buffer.length < 900 * 1024, `ukuran: ${result.buffer.length}`);
+    const result = await toOpusOgg(await readFile(source));
+    assert.ok(result.seconds >= 62, `durasi harus penuh, dapat ${result.seconds} detik`);
+    assert.ok(result.buffer.length < 15 * 1024 * 1024, `ukuran: ${result.buffer.length}`);
     assert.equal(result.buffer.subarray(0, 4).toString(), 'OggS');
   });
 });

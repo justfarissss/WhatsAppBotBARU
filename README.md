@@ -122,8 +122,6 @@ Setelah tersambung, coba di chat pribadi bot:
 | `YTDLP_PATH` | `yt-dlp` | Path yt-dlp jika tidak ada di PATH |
 | `YTDLP_ARGS` | `--js-runtimes node` | Argumen tambahan yt-dlp |
 | `MAX_MP4_SECONDS` | `600` | Batas durasi download MP4 (detik) |
-| `SOUND_STICKER_SECONDS` | `60` | Durasi maksimal audio sticker (maks 60 detik) |
-| `SOUND_STICKER_ANIMATED_SECONDS` | `10` | Durasi audio untuk sticker animasi |
 | `STICKER_FPS` | `30` | FPS sticker animasi/GIF (maks 30) |
 | `STICKER_PACK` | `KM Studio` | Nama pack di metadata sticker |
 | `STICKER_AUTHOR` | `KM Studio Bot` | Publisher di metadata sticker |
@@ -402,9 +400,11 @@ Semua command sticker (`.sticker`, `.stickergif`, `.stickercrop`, `.toimg`, `.st
 
 Cara pakai:
 
-- **Video + caption `.saudio`**: bot memakai suara dari video (maks. 10 detik).
-- **Gambar/video + caption `.saudio`, sambil membalas sebuah audio/voice note**: bot memakai audio yang dibalas (maks. **60 detik** untuk gambar, 10 detik untuk video).
-- **Balas gambar/sticker dengan `.saudio`**: bot meminta audio dalam 60 detik. Kirim audio atau voice note, dan token dikembalikan jika waktu habis.
+- **Video + caption `.saudio`**: bot memakai **seluruh** suara dari video, tanpa dipotong.
+- **Gambar/video + caption `.saudio`, sambil membalas sebuah audio/voice note**: bot memakai **seluruh** audio yang dibalas, tanpa batas durasi dari bot.
+- **Balas gambar/sticker dengan `.saudio`**: bot meminta audio dalam 60 detik (itu waktu tunggu, bukan batas durasi audio). Kirim audio atau voice note, dan token dikembalikan jika waktu habis.
+- **Audio panjang**: durasi tidak dipotong. Kalau file audio melebihi batas media WhatsApp (~16 MB), bitrate diturunkan otomatis (hingga 6 kbps) supaya seluruh audio tetap terkirim. Audio yang sangat panjang sampai tetap melebihi 15 MB akan ditolak dengan pesan jelas.
+- **Catatan visual**: untuk video, sticker animasi tetap dibatasi ukuran sticker WhatsApp (~1 MB), jadi bagian visual bisa lebih pendek dari audionya. Audio tetap diproses penuh.
 
 Catatan teknis (penting):
 
@@ -414,7 +414,7 @@ Catatan teknis (penting):
 
 **Kenapa sebagian sticker suara tidak berbunyi?** Penyebab paling umum bukan file bot, melainkan **penerima belum mendapat fitur sound sticker** (masih rollout bertahap WhatsApp) atau membukanya di **WhatsApp Web/desktop** yang tidak memutar audio sticker. Coba di HP Android/iOS yang sudah punya fitur tersebut.
 
-Kondisi sisi bot yang sudah dijaga: audio wajib Opus mono 48kHz di OGG, mimetype persis `audio/ogg; codecs=opus`, cover art dibuang (`-vn -map 0:a:0 -map_metadata -1`), ukuran di bawah ~900 KB (bitrate otomatis turun ke 32k kalau kebesaran), dan `seconds` diambil dari `ffprobe`. Kalau audio sumber tidak punya stream audio, bot menolak dengan pesan jelas.
+Kondisi sisi bot yang sudah dijaga: audio wajib Opus mono 48kHz di OGG, mimetype persis `audio/ogg; codecs=opus`, cover art dibuang (`-vn -map 0:a:0 -map_metadata -1`), durasi **tidak dipotong**, dan `seconds` diambil dari `ffprobe`. Untuk audio panjang, bitrate diturunkan otomatis (48k → 6k) agar seluruh durasi tetap muat di batas media WhatsApp. Kalau audio sumber tidak punya stream audio, bot menolak dengan pesan jelas.
 
 ---
 

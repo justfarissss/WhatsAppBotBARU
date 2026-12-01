@@ -9,7 +9,7 @@ const WAIT_SECONDS = 60;
 export default {
   name: 'stickeraudio',
   aliases: ['saudio', 'soundsticker'],
-  description: 'Buat sticker dengan suara (sound sticker ala WhatsApp baru)',
+  description: 'Buat sticker dengan suara (audio full, tanpa potong durasi)',
   usage: '(gambar/video/sticker + audio)',
   tokenCost: 1,
   cooldown: 15,
@@ -62,9 +62,9 @@ async function makeSoundSticker(ctx, visual, audioSource, quoted) {
     downloadMedia(ctx.app, audioSource)
   ]);
 
-  const maxAudio = animated ? ctx.config.media.soundStickerAnimatedSeconds : ctx.config.media.soundStickerSeconds;
   const webp = await visualToSticker(visualBuffer, visual.info);
-  const { buffer: audio, seconds } = await toOpusOgg(audioBuffer, maxAudio);
+  // Tanpa batas durasi: seluruh audio yang dikirim user diproses.
+  const { buffer: audio, seconds } = await toOpusOgg(audioBuffer);
 
   await sendSoundSticker(ctx.app, ctx.jid, { webp, isAnimated: animated, audio, seconds, quoted });
 }
