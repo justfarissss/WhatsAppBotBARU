@@ -24,7 +24,7 @@ Fitur utama: sticker biasa / GIF / crop / sticker suara, download MP3, game deng
 
 ## Fitur
 
-- **Sticker**: gambar → sticker, video/GIF → sticker animasi, mode crop, sticker → gambar, dan **sticker suara** (sticker dengan audio seperti fitur WhatsApp terbaru).
+- **Sticker**: gambar → sticker, video/GIF → sticker animasi, mode crop, sticker → gambar, dan **sticker suara** (sticker dengan audio seperti fitur WhatsApp terbaru, durasi penuh tanpa dipotong).
 - **Download MP3**: kirim link YouTube (atau sumber lain yang didukung yt-dlp) atau judul lagu, bot mengirim audio MP3 langsung ke chat.
 - **Akun**: `.daftar` (dapat 50 token), `.daily` untuk claim token & uang harian, profil dengan nama, nomor, level, XP, token, uang, dan achievement. Hanya game, download, dan sticker yang memotong 1 token; command lain gratis.
 - **XP & level**: hanya didapat dari chat nyata di grup (DM tidak ada XP). User yang spam tidak mendapat XP sama sekali.
@@ -396,7 +396,7 @@ Kapan data disimpan: otomatis setiap `DB_FLUSH_INTERVAL_MS` (hanya user yang ber
 
 ## 8. Sticker suara
 
-Semua command sticker (`.sticker`, `.stickergif`, `.stickercrop`, `.toimg`, `.stickeraudio`) akan **mengirim pesan "sedang diproses" dulu** sebelum mengerjakan file, supaya user tidak mengira bot diam. Sticker animasi/GIF/suara memakai **30 FPS** secara default; kalau hasilnya kebesaran, bot otomatis menurunkan FPS secara bertahap sampai ukurannya aman.
+Semua command sticker (`.sticker`, `.stickergif`, `.stickercrop`, `.toimg`, `.stickeraudio`) akan **mengirim pesan "sedang diproses" dulu** sebelum mengerjakan file, supaya user tidak mengira bot diam. Sticker animasi/GIF memakai **30 FPS** secara default; kalau hasilnya kebesaran, bot otomatis menurunkan FPS secara bertahap sampai ukurannya aman. Sticker suara memproses **seluruh durasi audio** yang dikirim user.
 
 Cara pakai:
 
