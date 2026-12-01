@@ -43,7 +43,7 @@ jobs:
       - name: Pastikan folder assets bisa ditulis runner
         run: |
           TARGET=/home/justfarissss/apps/WhatsAppBotBARU
-          mkdir -p "$TARGET/assets"
+          mkdir -p "$TARGET/assets" 2>/dev/null || true
           if [ ! -w "$TARGET/assets" ]; then
             echo "::error::Folder assets tidak bisa ditulis oleh runner."
             echo "Jalankan di server:"
