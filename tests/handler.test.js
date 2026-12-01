@@ -441,6 +441,17 @@ test('chat privat dengan command tidak dikenal dijawab, di grup diam', async (t)
   assert.equal(state.sent.length, countBefore);
 });
 
+test('pesan dengan id sama tidak diproses dua kali', async (t) => {
+  const { app, state, send } = await setup(t);
+  await send(MEMBER, '.daftar');
+
+  await send(MEMBER, '.ping', { id: 'DUPLICATE-1' });
+  const countAfterFirst = state.sent.length;
+
+  await send(MEMBER, '.ping', { id: 'DUPLICATE-1' });
+  assert.equal(state.sent.length, countAfterFirst, 'event duplikat dengan id sama tidak boleh membalas lagi');
+});
+
 test('pesan yang dikirim bot sendiri tidak diproses ulang', async (t) => {
   const { app, state, send } = await setup(t);
   await send(MEMBER, '.daftar');

@@ -10,10 +10,16 @@ const isIgnoredChat = (jid) => jid === 'status@broadcast' || jid.endsWith('@broa
 const toContent = (content) => (typeof content === 'string' ? { text: content } : content);
 
 export async function handleMessage(app, msg) {
-  const { config, logger, repo, registry, messages, awaiting } = app;
+  const { config, logger, repo, registry, messages, awaiting, handledMessages } = app;
   const jid = msg.key?.remoteJid;
   if (!msg.message || !jid || isIgnoredChat(jid)) return;
   if (msg.key.fromMe && messages.has(msg.key.id)) return;
+
+  // Cegah pesan dengan id yang sama diproses dua kali (Baileys bisa mengirim event duplikat / reconnect).
+  if (msg.key.id) {
+    if (handledMessages.has(msg.key.id)) return;
+    handledMessages.remember({ key: { id: msg.key.id }, message: null });
+  }
 
   const sender = await resolveSender(app.sock, msg);
   if (!sender.userId) return;
