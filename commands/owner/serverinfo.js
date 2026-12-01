@@ -10,9 +10,16 @@ export default {
   cooldown: 30,
 
   async execute(ctx) {
-    await ctx.reply('⏳ Mengumpulkan data server (CPU, RAM, disk, jaringan, Docker)...');
+    const sent = await ctx.reply('⏳ Mengumpulkan data server (CPU, RAM, disk, jaringan, Docker)...');
 
     const info = await collectServerInfo(ctx.app);
-    await ctx.send(formatServerInfo(info), { quoted: ctx.msg });
+    const text = formatServerInfo(info);
+
+    try {
+      await ctx.send({ text, edit: sent.key });
+    } catch {
+      // Kalau edit tidak didukung WhatsApp untuk pesan ini, kirim pesan baru.
+      await ctx.send(text, { quoted: ctx.msg });
+    }
   }
 };
