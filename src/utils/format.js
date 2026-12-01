@@ -1,5 +1,12 @@
 export const formatNumber = (value) => Number(value || 0).toLocaleString('id-ID');
 
+export function formatBytes(value) {
+  const bytes = Math.max(0, Number(value) || 0);
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 export function formatDate(timestamp) {
   if (!timestamp) return '-';
   const text = new Date(timestamp).toLocaleString('id-ID', {

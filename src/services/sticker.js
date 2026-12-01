@@ -3,6 +3,7 @@ import path from 'node:path';
 import Webpmux from 'node-webpmux';
 import { config } from '../config.js';
 import { UserError } from '../core/errors.js';
+import { formatBytes } from '../utils/format.js';
 import { runProcess, withTempDir } from './exec.js';
 
 const SIZE = 512;
@@ -10,6 +11,10 @@ const TARGET_BYTES = 500 * 1024;
 const MAX_BYTES = 1000 * 1024;
 // Untuk sticker suara, durasi video dipertahankan penuh; kualitas/FPS yang turun.
 const FULL_TARGET_BYTES = 900 * 1024;
+// Target frame untuk mode durasi penuh. Lebih sedikit frame = proses lebih cepat.
+const FULL_TARGET_FRAMES = 180;
+const FULL_QUALITIES = [40, 30, 22, 15];
+const FULL_MAX_ATTEMPTS = 6;
 
 const CONTAIN = `scale=${SIZE}:${SIZE}:force_original_aspect_ratio=decrease,format=rgba,pad=${SIZE}:${SIZE}:(ow-iw)/2:(oh-ih)/2:color=0x00000000`;
 const CROP = `scale=${SIZE}:${SIZE}:force_original_aspect_ratio=increase,crop=${SIZE}:${SIZE},format=rgba`;
@@ -27,10 +32,12 @@ function animatedAttempts() {
   ];
 }
 
-export async function runFfmpeg(args, timeoutMs = 120000) {
+export async function runFfmpeg(args, timeoutMs = 120000, logger = null) {
   try {
     return await runProcess(config.tools.ffmpeg, ['-hide_banner', '-nostdin', '-y', ...args], { timeoutMs });
   } catch (error) {
+    const detail = String(error.stderr || '').trim().split('\n').slice(-2).join(' | ');
+    logger?.error(`ffmpeg | gagal | ${error.message}${detail ? ` | ${detail}` : ''}`);
     throw new UserError('Gagal memproses media. Pastikan file gambar/video tidak rusak.', { cause: error });
   }
 }
@@ -64,62 +71,105 @@ async function probeVideoDuration(file) {
 const clampNumber = (value, min, max) => Math.min(max, Math.max(min, value));
 const roundFps = (value) => Number(clampNumber(value, 0.05, 30).toFixed(2));
 
-async function videoToWebpFullDuration(input, dir, { crop }) {
+async function videoToWebpFullDuration(input, dir, { crop, logger }) {
   const duration = await probeVideoDuration(input);
-  // Target ~300 frame agar file tetap kecil, tetapi FPS tidak lebih dari 30.
-  const baseFps = duration > 0 ? clampNumber(300 / duration, 0.05, 30) : 10;
-  const fpsLevels = [];
-  for (const factor of [1, 0.7, 0.5, 0.35, 0.25, 0.15, 0.1]) {
-    const fps = roundFps(baseFps * factor);
-    if (!fpsLevels.includes(fps)) fpsLevels.push(fps);
-  }
-  for (const fps of [1, 0.5, 0.25, 0.1]) {
-    if (fps < baseFps && !fpsLevels.includes(fps)) fpsLevels.push(fps);
-  }
-  fpsLevels.sort((a, b) => b - a);
-
-  const qualities = [55, 40, 28, 18, 10, 5];
+  const sourceDuration = duration > 0 ? duration : 0;
+  // Target ~180 frame agar proses cepat, FPS maksimal 30.
+  let fps = sourceDuration > 0 ? clampNumber(FULL_TARGET_FRAMES / sourceDuration, 0.05, 30) : 10;
+  let qualityIndex = 0;
+  let quality = FULL_QUALITIES[qualityIndex];
   let best = null;
-  let index = 0;
 
-  for (const fps of fpsLevels) {
-    for (const quality of qualities) {
-      const target = path.join(dir, `full-${index++}.webp`);
-      const filter = `fps=${fps},${crop ? CROP : CONTAIN}`;
-      await runFfmpeg([
-        '-i', input, '-vf', filter, '-an',
-        '-c:v', 'libwebp', '-lossless', '0', '-q:v', String(quality),
-        '-loop', '0', '-preset', 'default', target
-      ], 300000);
-      const data = await readFile(target);
-      if (!best || data.length < best.length) best = data;
-      if (data.length <= FULL_TARGET_BYTES) return data;
+  logger?.info(
+    `video | durasi ${sourceDuration ? `${sourceDuration.toFixed(1)}s` : 'tidak diketahui'} | ` +
+    `target ${FULL_TARGET_FRAMES} frame | fps awal ${fps}`
+  );
+
+  for (let attempt = 1; attempt <= FULL_MAX_ATTEMPTS; attempt += 1) {
+    const target = path.join(dir, `full-${attempt}.webp`);
+    const filter = `fps=${fps},${crop ? CROP : CONTAIN}`;
+    const started = Date.now();
+
+    logger?.info(`video | encode ${attempt}/${FULL_MAX_ATTEMPTS} | fps=${fps} | q=${quality}`);
+    await runFfmpeg([
+      '-i', input, '-vf', filter, '-an',
+      '-c:v', 'libwebp', '-lossless', '0', '-q:v', String(quality),
+      '-loop', '0', '-preset', 'default', target
+    ], 300000, logger);
+
+    const data = await readFile(target);
+    const elapsed = Date.now() - started;
+    if (!best || data.length < best.length) best = data;
+    logger?.info(`video | encode ${attempt} selesai | ${formatBytes(data.length)} | ${elapsed}ms`);
+
+    if (data.length <= FULL_TARGET_BYTES) {
+      logger?.info(
+        `video | selesai | fps=${fps} | q=${quality} | ${formatBytes(data.length)} | ` +
+        `durasi ${sourceDuration ? `${sourceDuration.toFixed(1)}s` : 'penuh'}`
+      );
+      return data;
     }
+
+    // Perkirakan FPS baru dari rasio ukuran; durasi tetap dipertahankan.
+    const ratio = FULL_TARGET_BYTES / data.length;
+    const nextFps = roundFps(fps * ratio * 0.95);
+    logger?.info(
+      `video | ${formatBytes(data.length)} > target ${formatBytes(FULL_TARGET_BYTES)} | ` +
+      `estimasi fps berikutnya ${nextFps}`
+    );
+
+    if (nextFps < fps * 0.95 && nextFps >= 0.1) {
+      fps = nextFps;
+      continue;
+    }
+
+    if (qualityIndex < FULL_QUALITIES.length - 1) {
+      qualityIndex += 1;
+      quality = FULL_QUALITIES[qualityIndex];
+      logger?.warn(`video | fps ${fps} sudah terlalu rendah, turunkan kualitas ke q=${quality}`);
+      continue;
+    }
+
+    break;
   }
 
-  if (best && best.length <= MAX_BYTES) return best;
+  if (best && best.length <= MAX_BYTES) {
+    logger?.warn(`video | target ${formatBytes(FULL_TARGET_BYTES)} tidak tercapai, pakai hasil terkecil ${formatBytes(best.length)}`);
+    return best;
+  }
+
   throw new UserError('Video terlalu panjang untuk sticker animasi. Coba video yang lebih pendek.');
 }
 
-export async function videoToWebp(buffer, { crop = false, maxSeconds = 8, fullDuration = false } = {}) {
+export async function videoToWebp(buffer, { crop = false, maxSeconds = 8, fullDuration = false, logger = null } = {}) {
   return withTempDir(async (dir) => {
     const input = path.join(dir, 'input');
     await writeFile(input, buffer);
 
     if (fullDuration) {
-      return videoToWebpFullDuration(input, dir, { crop });
+      return videoToWebpFullDuration(input, dir, { crop, logger });
     }
 
+    const attempts = animatedAttempts();
+    logger?.info(`video | mode normal | target ${formatBytes(TARGET_BYTES)} | ${attempts.length} percobaan`);
     let output = null;
-    for (const [index, attempt] of animatedAttempts().entries()) {
+
+    for (const [index, attempt] of attempts.entries()) {
       const target = path.join(dir, `output-${index}.webp`);
       const filter = `fps=${attempt.fps},${crop ? CROP : CONTAIN}`;
-      await runFfmpeg(['-i', input, '-t', String(Math.min(maxSeconds, attempt.seconds)), '-vf', filter, '-an', '-c:v', 'libwebp', '-lossless', '0', '-q:v', String(attempt.quality), '-loop', '0', '-preset', 'default', target], 180000);
+      const seconds = Math.min(maxSeconds, attempt.seconds);
+      logger?.info(`video | encode ${index + 1}/${attempts.length} | fps=${attempt.fps} | ${seconds}s | q=${attempt.quality}`);
+      await runFfmpeg(['-i', input, '-t', String(seconds), '-vf', filter, '-an', '-c:v', 'libwebp', '-lossless', '0', '-q:v', String(attempt.quality), '-loop', '0', '-preset', 'default', target], 180000, logger);
       output = await readFile(target);
+      logger?.info(`video | encode ${index + 1} selesai | ${formatBytes(output.length)}`);
       if (output.length <= TARGET_BYTES) return output;
     }
 
-    if (output.length <= MAX_BYTES) return output;
+    if (output.length <= MAX_BYTES) {
+      logger?.warn(`video | target ${formatBytes(TARGET_BYTES)} tidak tercapai, pakai ${formatBytes(output.length)}`);
+      return output;
+    }
+
     throw new UserError('Ukuran sticker terlalu besar. Coba video yang lebih pendek.');
   });
 }
@@ -134,12 +184,21 @@ export async function webpToPng(buffer) {
   });
 }
 
-export async function visualToSticker(buffer, info, { crop = false, fullDuration = false } = {}) {
+export async function visualToSticker(buffer, info, { crop = false, fullDuration = false, logger = null } = {}) {
   const useVideo = info.animated && info.kind !== 'image';
+  logger?.info(
+    `visual | ${info.kind || 'media'} | ${useVideo ? 'animasi' : 'statis'} | ` +
+    `mode ${fullDuration ? 'durasi penuh' : 'normal'}`
+  );
+
   const webp = useVideo
-    ? await videoToWebp(buffer, { crop, fullDuration })
+    ? await videoToWebp(buffer, { crop, fullDuration, logger })
     : await imageToWebp(buffer, { crop });
-  return addStickerMetadata(webp);
+  logger?.info(`visual | encode selesai | ${formatBytes(webp.length)}`);
+
+  const result = await addStickerMetadata(webp);
+  logger?.info(`visual | metadata selesai | ${formatBytes(result.length)}`);
+  return result;
 }
 
 export async function addStickerMetadata(webp) {

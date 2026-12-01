@@ -5,6 +5,7 @@ import { prepareWAMessageMedia, proto } from '@whiskeysockets/baileys';
 import { config } from '../config.js';
 import { UserError } from '../core/errors.js';
 import { sendMessage } from '../core/send.js';
+import { formatBytes } from '../utils/format.js';
 import { runProcess, withTempDir } from './exec.js';
 
 export const AUDIO_MIME = 'audio/ogg; codecs=opus';
@@ -42,14 +43,16 @@ export function buildSoundStickerPayload(sticker, audio) {
   return lengthField(1, innerMessage);
 }
 
-export async function sendSoundSticker(app, jid, { webp, isAnimated, audio, seconds, quoted }) {
+export async function sendSoundSticker(app, jid, { webp, isAnimated, audio, seconds, quoted, logger = null }) {
   installSoundStickerEncoder();
 
+  logger?.info(`kirim | upload audio ${seconds}s (${formatBytes(audio.length)})...`);
   const prepared = await prepareWAMessageMedia(
     { audio, mimetype: AUDIO_MIME, ptt: false, seconds },
     { upload: app.sock.waUploadToServer, logger: app.baileysLogger }
   );
   if (!prepared.audioMessage) throw new UserError('Gagal menyiapkan audio untuk sticker.');
+  logger?.info(`kirim | upload audio selesai | mengirim sticker ${formatBytes(webp.length)}...`);
 
   const key = sha256Hex(webp);
   pending.set(key, prepared.audioMessage);
@@ -114,7 +117,7 @@ async function probeAudio(file) {
   }
 }
 
-export async function toOpusOgg(buffer, maxSeconds = 0) {
+export async function toOpusOgg(buffer, maxSeconds = 0, logger = null) {
   const limit = Number(maxSeconds) > 0 ? Math.max(1, Number(maxSeconds)) : 0;
 
   return withTempDir(async (dir) => {
@@ -126,10 +129,17 @@ export async function toOpusOgg(buffer, maxSeconds = 0) {
     const planned = limit > 0 && source.duration > 0 ? Math.min(source.duration, limit) : source.duration;
     let bitrate = chooseBitrate(planned);
     const timeoutMs = encodeTimeout(planned);
+    logger?.info(
+      `audio | sumber ${source.duration ? `${source.duration.toFixed(1)}s` : 'tidak diketahui'} | ` +
+      `bitrate ${bitrate / 1000}k | batas ${formatBytes(MAX_AUDIO_BYTES)}`
+    );
 
+    const started = Date.now();
     try {
       await encodeOpus(input, output, { maxSeconds: limit, bitrate, timeoutMs });
     } catch (error) {
+      const detail = String(error.stderr || '').trim().split('\n').slice(-2).join(' | ');
+      logger?.error(`audio | ffmpeg gagal | ${error.message}${detail ? ` | ${detail}` : ''}`);
       if (/matches no streams|does not contain any stream/i.test(error.stderr || '')) {
         throw new UserError('Media ini tidak punya audio.', { cause: error });
       }
@@ -137,11 +147,14 @@ export async function toOpusOgg(buffer, maxSeconds = 0) {
     }
 
     let data = await readFile(output);
+    logger?.info(`audio | encode selesai | ${formatBytes(data.length)} | ${Date.now() - started}ms`);
+
     if (data.length > MAX_AUDIO_BYTES) {
       // Durasi tidak dipotong: bitrate yang diturunkan sampai muat.
       const ratio = MAX_AUDIO_BYTES / data.length;
       const lower = Math.max(MIN_OPUS_BITRATE, Math.floor((bitrate * ratio * 0.9) / BITRATE_STEP) * BITRATE_STEP);
       if (lower < bitrate) {
+        logger?.warn(`audio | ${formatBytes(data.length)} > ${formatBytes(MAX_AUDIO_BYTES)}, turunkan bitrate ke ${lower / 1000}k`);
         bitrate = lower;
         await encodeOpus(input, output, { maxSeconds: limit, bitrate, timeoutMs });
         data = await readFile(output);
@@ -158,6 +171,7 @@ export async function toOpusOgg(buffer, maxSeconds = 0) {
 
     const duration = info.duration || planned || 1;
     const seconds = Math.max(1, Math.round(limit > 0 ? Math.min(duration, limit) : duration));
+    logger?.info(`audio | selesai | ${seconds}s | ${formatBytes(data.length)} | total ${Date.now() - started}ms`);
     return { buffer: data, seconds };
   });
 }

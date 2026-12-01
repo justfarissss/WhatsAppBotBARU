@@ -125,6 +125,22 @@ function buildContext(app, { msg, jid, isGroup, sender, user, isOwner, isGod, co
 }
 
 async function runCommand(app, ctx) {
+  const { command, jid, isGroup, sender } = ctx;
+  const startedAt = Date.now();
+  const log = app.logger.tag('COMMAND');
+  log.info(`${command.name} | mulai | user=${sender.userId} | ${isGroup ? 'grup' : 'DM'} ${jid}`);
+
+  try {
+    await runCommandInner(app, ctx);
+  } catch (error) {
+    log.error(`${command.name} | error tak tertangani | ${error.message}`);
+    throw error;
+  } finally {
+    log.info(`${command.name} | selesai | ${((Date.now() - startedAt) / 1000).toFixed(1)}s`);
+  }
+}
+
+async function runCommandInner(app, ctx) {
   const { command, jid, isGroup, sender, user } = ctx;
   const { prefix } = app.config;
   const reply = (text) => ctx.reply(text);
@@ -201,11 +217,12 @@ async function runCommand(app, ctx) {
     if (cost > 0 && user && !ctx.isGod) app.economy.refundTokens(user, cost);
 
     if (error instanceof UserError) {
-      if (error.cause) app.logger.warn(`Command ${command.name} gagal:`, error.cause.message || error.cause);
+      const detail = error.cause?.message ? ` | ${error.cause.message}` : '';
+      app.logger.tag('COMMAND').warn(`${command.name} | gagal | ${error.message}${detail}`);
       return reply(`⚠️ ${error.message}`);
     }
 
-    app.logger.error(`Command ${command.name} error:`, error);
+    app.logger.tag('COMMAND').error(`${command.name} | error | ${error.message}`);
     const refundNote = cost > 0 ? ' Token kamu sudah dikembalikan.' : '';
     return reply(`⚠️ Terjadi kesalahan saat memproses command.${refundNote}`);
   }

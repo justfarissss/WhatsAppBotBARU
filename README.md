@@ -468,6 +468,29 @@ Tips:
 - Update bot manual: `git pull` (atau upload ulang), lalu `docker compose up -d --build`.
 - Backup: salin folder `auth/` dan `data/`, atau gunakan `DB_DRIVER=firebase` dan jalankan `.backup`.
 
+### Log dan debugging
+
+Log memakai tag agar mudah difilter:
+
+```text
+[21.28.14] [INFO] [COMMAND] stickeraudio | mulai | user=628... | DM 628...@s.whatsapp.net
+[21.28.14] [INFO] [STICKER] mulai | visual=video | 16s | audio dari video
+[21.28.15] [INFO] [STICKER] unduh | visual selesai | 2.1 MB | 1.2s
+[21.28.18] [INFO] [STICKER] video | selesai | fps=8.35 | q=40 | 859 KB | durasi 16.0s
+[21.28.18] [INFO] [STICKER] selesai | total 4.4s
+[21.28.18] [INFO] [COMMAND] stickeraudio | selesai | 4.4s
+```
+
+Tag yang dipakai: `[INFO]`, `[COMMAND]`, `[STICKER]`, `[WARNING]`, dan `[ERROR]`. Kalau proses berhenti, tag terakhir menunjukkan tahap yang sedang berjalan (unduh visual/audio, encode visual, encode audio, upload, atau kirim).
+
+```bash
+# lihat log real-time
+docker compose logs -f km-studio
+
+# filter hanya command dan sticker
+docker compose logs -f km-studio | grep -E '\[COMMAND\]|\[STICKER\]'
+```
+
 ### GitHub Actions Runner (deploy otomatis)
 
 Supaya perubahan command/service langsung aktif tanpa restart, `commands/` dan `src/services/` di-**bind-mount** dari host ke container. Watcher di dalam container melihat perubahan file host tersebut, lalu memuat ulang command dengan sendirinya.

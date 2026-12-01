@@ -43,5 +43,8 @@ export const silentLogger = {
   debug() {},
   info() {},
   warn() {},
-  error() {}
+  error() {},
+  tag() {
+    return silentLogger;
+  }
 };
