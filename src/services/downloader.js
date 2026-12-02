@@ -90,10 +90,49 @@ export async function downloadVideo(query) {
   });
 }
 
-// Download media dari platform sosial (TikTok / Instagram / Facebook) lewat yt-dlp.
+// Resolver lewat soclip.dev (API) — lebih stabil untuk Instagram/Facebook.
+async function soclipResolve(url) {
+  const response = await fetch('https://api.soclip.dev/v1/media', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${config.soclipKey}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({ url }),
+    signal: AbortSignal.timeout(60000)
+  });
+  if (!response.ok) throw new Error(`soclip HTTP ${response.status}`);
+  const json = await response.json();
+  const medias = json?.data?.medias || [];
+  const media = medias.find((item) => item.type === 'video' && item.quality === 'hd') ||
+    medias.find((item) => item.type === 'video') ||
+    medias.find((item) => item.type === 'image') ||
+    medias[0];
+  if (!media?.url) throw new Error('soclip tidak mengembalikan media');
+
+  const file = await fetch(media.url, { redirect: 'follow', signal: AbortSignal.timeout(120000) });
+  if (!file.ok) throw new Error(`gagal unduh hasil soclip (${file.status})`);
+  const buffer = Buffer.from(await file.arrayBuffer());
+  const ext = String(media.ext || 'mp4').toLowerCase();
+  const mimetype = ['.jpg', '.jpeg'].includes(ext) || ext === 'jpg' || ext === 'jpeg' ? 'image/jpeg'
+    : ext === 'png' ? 'image/png'
+    : ext === 'webp' ? 'image/webp'
+    : 'video/mp4';
+  return { buffer, mimetype, ext };
+}
+
+// Download media dari platform sosial (TikTok / Instagram / Facebook).
 export async function downloadSocial(url) {
   if (!/^https?:\/\//i.test(url)) {
     throw new UserError('Kirim link TikTok / Instagram / Facebook yang valid.');
+  }
+
+  if (config.soclipKey) {
+    try {
+      return await soclipResolve(url);
+    } catch (error) {
+      // fallback ke yt-dlp di bawah
+    }
   }
 
   return withTempDir(async (dir) => {
@@ -116,7 +155,8 @@ export async function downloadSocial(url) {
       if (/Unsupported URL|not available|private|login required/i.test(log)) {
         throw new UserError('Link tidak bisa diunduh (mungkin private / butuh login).');
       }
-      throw new UserError('Gagal mengunduh media. Coba link lain.', { cause: error });
+      const detail = log.split('\n').filter(Boolean).slice(-3).join(' | ');
+      throw new UserError(`Gagal mengunduh media. ${detail ? `Detail: ${detail}` : 'Coba link lain.'}`.trim(), { cause: error });
     }
     const files = await readdir(dir);
     const file = files.find((name) => /\.(mp4|jpg|jpeg|png|webp)$/i.test(name));

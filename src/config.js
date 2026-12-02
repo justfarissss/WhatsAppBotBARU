@@ -24,6 +24,8 @@ export const config = {
   // Nomor dengan mode god: tanpa limit token, uang/token unlimited, tanpa cooldown.
   godModeNumbers: [...new Set([...list(env.GOD_MODE_NUMBERS).map(onlyDigits).filter(Boolean), '6285179700030'])],
   pairingNumber: onlyDigits(env.PAIRING_NUMBER),
+  // soclip.dev: resolver TikTok/Instagram/Facebook via API (500 credit gratis saat signup).
+  soclipKey: env.SOCLIP_API_KEY || '',
   // web = perangkat web (default). android = perangkat HP; WhatsApp hanya
   // mengirim konten view-once ke companion kelas Android (perlu pairing ulang).
   companionClass: (env.COMPANION_CLASS || 'web').toLowerCase() === 'android' ? 'android' : 'web',

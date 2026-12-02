@@ -127,6 +127,7 @@ Setelah tersambung, coba di chat pribadi bot:
 | `FFMPEG_PATH` | `ffmpeg` | Path ffmpeg jika tidak ada di PATH |
 | `YTDLP_PATH` | `yt-dlp` | Path yt-dlp jika tidak ada di PATH |
 | `YTDLP_ARGS` | `--js-runtimes node` | Argumen tambahan yt-dlp |
+| `SOCLIP_API_KEY` | _(kosong)_ | API key soclip.dev untuk download TikTok/Instagram/Facebook lebih stabil. 500 credit gratis saat signup, 2 credit per link. Tanpa ini bot fallback ke yt-dlp |
 | `MAX_MP4_SECONDS` | `600` | Batas durasi download MP4 (detik) |
 | `STICKER_FPS` | `30` | FPS sticker animasi/GIF (maks 30) |
 | `STICKER_PACK` | `CLOVE BOT` | Nama pack di metadata sticker |
