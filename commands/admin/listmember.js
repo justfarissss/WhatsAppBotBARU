@@ -23,7 +23,7 @@ function findRegisteredUser(repo, participant) {
 
 export default {
   name: 'listmember',
-  aliases: ['listmembers', 'members', 'daftarmember', 'memberlist'],
+  aliases: ['listmembers', 'members', 'daftarmember', 'memberlist', 'anggota', 'daftaranggota'],
   description: 'Lihat daftar anggota grup (tanpa tag)',
   usage: '',
   groupOnly: true,

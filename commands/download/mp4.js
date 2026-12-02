@@ -3,7 +3,7 @@ import { downloadVideo } from '../../src/services/downloader.js';
 
 export default {
   name: 'mp4',
-  aliases: ['ytmp4', 'video'],
+  aliases: ['ytmp4', 'video', 'videoyt', 'youtube'],
   description: 'Download video MP4 dari YouTube (langsung kirim video, tanpa caption)',
   usage: '<link atau judul>',
   tokenCost: 1,

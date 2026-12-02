@@ -3,7 +3,7 @@ import { withMentionAll } from '../../src/core/mentions.js';
 
 export default {
   name: 'tagall',
-  aliases: ['everyone', 'tag'],
+  aliases: ['everyone', 'tag', 'taggrup', 'tagsemua'],
   description: 'Tag semua anggota (daftar nama + @all native)',
   usage: '[pesan]',
   groupOnly: true,

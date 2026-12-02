@@ -4,7 +4,7 @@ import { formatNumber } from '../../src/utils/format.js';
 
 export default {
   name: 'settoken',
-  aliases: ['settokens'],
+  aliases: ['settokens', 'aturtoken'],
   description: 'Set token user ke nilai tertentu (owner)',
   usage: '<@user|nomor> <jumlah>',
   ownerOnly: true,

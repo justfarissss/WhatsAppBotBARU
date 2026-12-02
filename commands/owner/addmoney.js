@@ -4,7 +4,7 @@ import { formatNumber } from '../../src/utils/format.js';
 
 export default {
   name: 'addmoney',
-  aliases: ['givemoney'],
+  aliases: ['givemoney', 'tambahuang'],
   description: 'Tambah atau kurangi uang user',
   usage: '<@user|nomor> <jumlah>',
   ownerOnly: true,

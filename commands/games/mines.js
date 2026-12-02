@@ -7,7 +7,7 @@ import { formatNumber, formatWallet } from '../../src/utils/format.js';
 export default {
   name: 'mines',
   groupOnly: true,
-  aliases: ['mine'],
+  aliases: ['mine', 'ranjau', 'tambang'],
   description: 'Pilih 1 dari 9 peti; makin banyak mine makin susah & makin besar ×',
   usage: '<jumlah|all> <jumlah mine 1-8>',
   tokenCost: 1,

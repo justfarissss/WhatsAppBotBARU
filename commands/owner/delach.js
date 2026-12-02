@@ -3,7 +3,7 @@ import { resolveTargets, textArgs } from '../../src/core/targets.js';
 
 export default {
   name: 'delach',
-  aliases: ['removeach'],
+  aliases: ['removeach', 'hapusprestasi', 'hapusach'],
   description: 'Hapus achievement dari user (pakai kode atau nama)',
   usage: '<@user|nomor> <nama achievement>',
   ownerOnly: true,

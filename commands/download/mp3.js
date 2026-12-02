@@ -3,7 +3,7 @@ import { downloadAudio } from '../../src/services/downloader.js';
 
 export default {
   name: 'mp3',
-  aliases: ['ytmp3', 'song'],
+  aliases: ['ytmp3', 'song', 'lagu', 'ytaudio'],
   description: 'Download audio MP3 dari link YouTube/sosial media atau judul lagu',
   usage: '<link atau judul>',
   tokenCost: 1,

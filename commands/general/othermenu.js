@@ -2,7 +2,7 @@ import { buildSubmenu } from '../../src/core/menuBuilder.js';
 
 export default {
   name: 'othermenu',
-  aliases: ['menuother', 'miscmenu'],
+  aliases: ['menuother', 'miscmenu', 'menulain'],
   description: 'Menu umum lainnya',
   tokenCost: 0,
   requireRegister: false,

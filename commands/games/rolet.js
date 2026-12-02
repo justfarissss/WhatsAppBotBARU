@@ -9,7 +9,7 @@ const EMOJI = { merah: '🟥', hitam: '⬛', hijau: '🟩' };
 export default {
   name: 'roulette',
   groupOnly: true,
-  aliases: ['roulette', 'rolet'],
+  aliases: ['roulette', 'rolet', 'ruleta'],
   description: 'Roulette: merah/hitam ×2, hijau ×36 (sangat langka)',
   usage: '<jumlah|all> <merah|hitam|hijau>',
   tokenCost: 1,

@@ -11,7 +11,7 @@ export default {
   name: 'slot',
   groupOnly: true,
   title: 'SLOT MACHINE',
-  aliases: ['spin'],
+  aliases: ['spin', 'mesinjudi', 'mesin'],
   description: 'Main slot pakai uang (taruhan × hasil)',
   usage: '<jumlah|all>',
   tokenCost: 1,

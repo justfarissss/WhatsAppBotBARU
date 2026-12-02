@@ -4,7 +4,7 @@ import { webpToPng } from '../../src/services/sticker.js';
 
 export default {
   name: 'toimg',
-  aliases: ['toimage', 'img'],
+  aliases: ['toimage', 'img', 'gambar'],
   description: 'Ubah sticker jadi gambar (frame pertama untuk sticker animasi)',
   usage: '(balas sticker)',
   tokenCost: 1,

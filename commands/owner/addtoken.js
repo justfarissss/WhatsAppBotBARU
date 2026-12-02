@@ -4,7 +4,7 @@ import { formatNumber } from '../../src/utils/format.js';
 
 export default {
   name: 'addtoken',
-  aliases: ['givetoken'],
+  aliases: ['givetoken', 'tambahtoken'],
   description: 'Tambah atau kurangi token user',
   usage: '<@user|nomor> <jumlah>',
   ownerOnly: true,

@@ -4,7 +4,7 @@ import { formatNumber, formatWallet } from '../../src/utils/format.js';
 
 export default {
   name: 'give',
-  aliases: ['transfer', 'kirimuang'],
+  aliases: ['transfer', 'kirimuang', 'kasih', 'transferuang'],
   description: 'Transfer uang ke user lain (tag atau reply)',
   usage: '<@user|nomor> <jumlah> atau reply <jumlah>',
   tokenCost: 1,

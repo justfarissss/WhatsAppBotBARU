@@ -9,7 +9,7 @@ const WAIT_SECONDS = 60;
 
 export default {
   name: 'stickeraudio',
-  aliases: ['saudio', 'soundsticker'],
+  aliases: ['saudio', 'soundsticker', 'stikersuara'],
   description: 'Buat sticker dengan suara (audio full, tanpa potong durasi)',
   usage: '(gambar/video/sticker + audio)',
   tokenCost: 1,

@@ -4,7 +4,7 @@ import { resolveTargets, textArgs } from '../../src/core/targets.js';
 
 export default {
   name: 'addach',
-  aliases: ['giveach'],
+  aliases: ['giveach', 'tambahprestasi', 'tambahach'],
   description: 'Beri achievement manual (kode seperti hoki, atau nama bebas)',
   usage: '<@user|nomor> <nama achievement>',
   ownerOnly: true,

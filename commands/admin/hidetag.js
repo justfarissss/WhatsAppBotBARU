@@ -4,7 +4,7 @@ import { withMentionAll } from '../../src/core/mentions.js';
 
 export default {
   name: 'hidetag',
-  aliases: ['h', 'hidden'],
+  aliases: ['h', 'hidden', 'sembunyi', 'tagdiam'],
   description: 'Tag semua anggota tanpa menampilkan daftar (@all native)',
   usage: '<pesan>',
   groupOnly: true,

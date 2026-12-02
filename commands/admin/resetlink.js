@@ -1,6 +1,6 @@
 export default {
   name: 'resetlink',
-  aliases: ['revoke'],
+  aliases: ['revoke', 'ulanglink', 'linkbaru'],
   description: 'Buat ulang link undangan grup (link lama tidak berlaku)',
   groupOnly: true,
   adminOnly: true,

@@ -14,7 +14,7 @@ const VERDICT = {
 export default {
   name: 'blackjack',
   groupOnly: true,
-  aliases: ['bj'],
+  aliases: ['bj', 'kartu', 'bj21'],
   description: 'Blackjack otomatis (menang ×2, blackjack ×2,5)',
   usage: '<jumlah|all>',
   tokenCost: 1,

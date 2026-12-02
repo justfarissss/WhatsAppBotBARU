@@ -13,7 +13,7 @@ const VERDICT = {
 export default {
   name: 'suit',
   groupOnly: true,
-  aliases: ['rps'],
+  aliases: ['rps', 'adu'],
   description: 'Suit melawan bot (menang ×2,5; seri uang kembali)',
   usage: '<jumlah|all> <batu|gunting|kertas>',
   tokenCost: 1,
