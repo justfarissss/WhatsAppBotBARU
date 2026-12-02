@@ -206,6 +206,8 @@ Prefix default `.`. Nama command utama **bahasa Inggris**, tapi hampir semuanya 
 | `instagram` | ig | Download video/foto Instagram | 15s |
 | `facebook` | fb | Download video/foto Facebook | 15s |
 
+> `.tiktok`, `.instagram`, dan `.facebook` **tidak memakai yt-dlp** (yt-dlp sering gagal pada Instagram karena konten foto/carousel atau butuh login). Ketiga command ini wajib `SOCLIP_API_KEY`. yt-dlp tetap dipakai untuk `.mp3` dan `.mp4` (YouTube).
+
 **Sticker & image**
 
 | Command | Alias | Fungsi | Cooldown |

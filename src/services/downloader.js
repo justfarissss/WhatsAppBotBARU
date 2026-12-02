@@ -122,52 +122,30 @@ async function soclipResolve(url) {
 }
 
 // Download media dari platform sosial (TikTok / Instagram / Facebook).
+// Instagram/Facebook tidak lagi memakai yt-dlp: yt-dlp sering menemukan
+// "No video formats found" karena kontennya foto/carousel atau butuh login.
 export async function downloadSocial(url) {
   if (!/^https?:\/\//i.test(url)) {
     throw new UserError('Kirim link TikTok / Instagram / Facebook yang valid.');
   }
 
-  if (config.soclipKey) {
+  if (!config.soclipKey) {
+    throw new UserError(
+      'Download Instagram/Facebook butuh SOCLIP_API_KEY. ' +
+      'Daftar gratis di https://soclip.dev (login GitHub), copy key dari Dashboard, ' +
+      'lalu isi SOCLIP_API_KEY=sc_live_... di .env dan restart bot.'
+    );
+  }
+
+  let lastError = '';
+  for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
       return await soclipResolve(url);
     } catch (error) {
-      // fallback ke yt-dlp di bawah
+      lastError = error.message || String(error);
     }
   }
-
-  return withTempDir(async (dir) => {
-    const args = [
-      '--no-playlist', '--no-warnings', '--no-progress',
-      '-f', 'best[ext=mp4]/best',
-      '--merge-output-format', 'mp4',
-      '--max-filesize', '100M',
-      '--trim-filenames', '120',
-      '-o', path.join(dir, '%(id)s.%(ext)s'),
-      ...splitArgs(config.tools.ytdlpArgs),
-      url
-    ];
-
-    let result;
-    try {
-      result = await runProcess(config.tools.ytdlp, args, { timeoutMs: 600000 });
-    } catch (error) {
-      const log = `${error.stdout || ''}\n${error.stderr || ''}`;
-      if (/Unsupported URL|not available|private|login required/i.test(log)) {
-        throw new UserError('Link tidak bisa diunduh (mungkin private / butuh login).');
-      }
-      const detail = log.split('\n').filter(Boolean).slice(-3).join(' | ');
-      throw new UserError(`Gagal mengunduh media. ${detail ? `Detail: ${detail}` : 'Coba link lain.'}`.trim(), { cause: error });
-    }
-    const files = await readdir(dir);
-    const file = files.find((name) => /\.(mp4|jpg|jpeg|png|webp)$/i.test(name));
-    if (!file) throw new UserError('Media tidak ditemukan setelah diunduh.');
-    const ext = path.extname(file).toLowerCase();
-    const mimetype = ['.jpg', '.jpeg'].includes(ext) ? 'image/jpeg'
-      : ext === '.png' ? 'image/png'
-      : ext === '.webp' ? 'image/webp'
-      : 'video/mp4';
-    return { buffer: await readFile(path.join(dir, file)), mimetype, ext };
-  });
+  throw new UserError(`Gagal mengunduh media (${lastError}). Cek SOCLIP_API_KEY / kuota, atau coba link lain.`);
 }
 
 function splitArgs(value) {
