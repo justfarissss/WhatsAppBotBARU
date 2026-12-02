@@ -73,10 +73,8 @@ function formatUptime(seconds) {
   return `${String(h).padStart(2, '0')}h ${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s`;
 }
 
-function commandBadge(command) {
-  const badges = [];
-  if (command?.tokenCost > 0) badges.push('💨');
-  return badges.length ? ` ${badges.join(' ')}` : '';
+function commandBadge() {
+  return '';
 }
 
 export function buildMenuText({ sections = [], prefix, compact = true, uptime } = {}) {
