@@ -114,7 +114,8 @@ Setelah tersambung, coba di chat pribadi bot:
 | `COMPANION_CLASS` | `web` | `android` = companion HP (satu-satunya jalur view-once; perlu pairing ulang) |
 | `OWNER_CONTACT_NAME` | `Owner Clove Bot` | Nama kontak owner di `.infobot` |
 | `OWNER_CONTACT_NUMBER` | `OWNER_NUMBERS` | Nomor kontak owner yang dikirim `.infobot` |
-| `REMOVEBG_API_KEY` | _(kosong)_ | API key remove.bg untuk `.removebg` |
+| `REMOVEBG_API_KEY` | _(kosong)_ | API key remove.bg (legacy) untuk `.removebg` |
+| `LEONARDO_API_KEY` | _(kosong)_ | API key Leonardo.AI (migrasi resmi remove.bg sejak 1 Des 2026). Diproiritaskan jika diisi |
 | `PREFIX` | `.` | Awalan command |
 | `OWNER_NUMBERS` | _(kosong)_ | Nomor owner, pisahkan dengan koma. Akun bot sendiri juga dianggap owner |
 | `PAIRING_NUMBER` | _(kosong)_ | Isi nomor (62…) untuk login dengan kode pairing, bukan QR |
