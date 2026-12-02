@@ -61,7 +61,13 @@ export default {
     }
 
     await ctx.reply('⏳ Mengubah sticker jadi video...');
-    const sticker = await downloadMedia(ctx.app, visual.source);
+    let sticker;
+    try {
+      sticker = await downloadMedia(ctx.app, visual.source, { retries: 3 });
+    } catch (error) {
+      ctx.app.logger?.tag?.('STICKER')?.error?.(`tovideo | gagal mengunduh media | ${error.message}`);
+      throw new UserError('Gagal mengunduh sticker dari WhatsApp (jaringan/expired). Coba ulangi dengan reply pesan yang sama.');
+    }
     const kind = describeBuffer(sticker);
     if (kind === 'unknown') {
       throw new UserError('Format sticker tidak dikenali. Coba sticker gambar/GIF biasa.');

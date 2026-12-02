@@ -12,9 +12,20 @@ export function findVisual(ctx) {
   return null;
 }
 
-export function downloadMedia(app, source) {
-  return downloadMediaMessage(source, 'buffer', {}, {
-    logger: app.baileysLogger,
-    reuploadRequest: app.sock.updateMediaMessage
-  });
+export async function downloadMedia(app, source, { retries = 2 } = {}) {
+  let lastError = null;
+  for (let attempt = 0; attempt <= retries; attempt += 1) {
+    try {
+      return await downloadMediaMessage(source, 'buffer', {}, {
+        logger: app.baileysLogger,
+        reuploadRequest: app.sock.updateMediaMessage
+      });
+    } catch (error) {
+      lastError = error;
+      if (attempt < retries) {
+        await new Promise((resolve) => setTimeout(resolve, 400 * (attempt + 1)));
+      }
+    }
+  }
+  throw lastError;
 }
