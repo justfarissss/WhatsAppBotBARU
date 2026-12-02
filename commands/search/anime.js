@@ -15,14 +15,22 @@ export default {
 
     await ctx.reply('🔎 Mencari anime...');
     let data;
-    try {
-      const response = await fetch(`https://api.jikan.moe/v4/anime?q=${encodeURIComponent(query)}&limit=5`, {
-        signal: AbortSignal.timeout(20000)
-      });
-      if (!response.ok) throw new Error('HTTP ' + response.status);
-      data = await response.json();
-    } catch {
-      throw new UserError('Gagal mencari anime. Coba lagi nanti.');
+    let lastError = '';
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        const response = await fetch(`https://api.jikan.moe/v4/anime?q=${encodeURIComponent(query)}&limit=5`, {
+          headers: { 'User-Agent': 'CLOVE-BOT/1.0' },
+          signal: AbortSignal.timeout(30000)
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        data = await response.json();
+        break;
+      } catch (error) {
+        lastError = error.message || String(error);
+      }
+    }
+    if (!data) {
+      throw new UserError(`Gagal mencari anime (${lastError}). Coba lagi nanti.`);
     }
 
     const results = data.data || [];

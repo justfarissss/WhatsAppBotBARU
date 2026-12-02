@@ -1,5 +1,6 @@
 import { writeFile, readFile } from 'node:fs/promises';
 import path from 'node:path';
+import WebP from 'node-webpmux';
 import { UserError } from '../../src/core/errors.js';
 import { findVisual, downloadMedia } from '../../src/services/media.js';
 import { runProcess, withTempDir } from '../../src/services/exec.js';
@@ -18,6 +19,26 @@ function describeBuffer(buffer) {
   if (buffer.subarray(0, 8).toString() === '\x89PNG\r\n\x1a\n') return 'png';
   if (buffer[0] === 0xff && buffer[1] === 0xd8) return 'jpeg';
   return 'unknown';
+}
+
+async function demuxFrames(buffer, dir) {
+  const img = new WebP.Image();
+  await img.load(buffer);
+  if (!img.hasAnim) return null;
+
+  const buffers = await img.demux({ buffers: true });
+  if (!buffers.length) return null;
+
+  for (let index = 0; index < buffers.length; index += 1) {
+    await writeFile(path.join(dir, `frame_${String(index).padStart(3, '0')}.webp`), buffers[index]);
+  }
+
+  const delays = (img.frames || [])
+    .map((frame) => Number(frame.delay) || 100)
+    .filter((value) => value > 0 && value < 5000);
+  const avg = delays.length ? delays.reduce((a, b) => a + b, 0) / delays.length : 100;
+  const fps = Math.max(1, Math.min(30, Math.round(1000 / avg)));
+  return fps;
 }
 
 export default {
@@ -43,19 +64,34 @@ export default {
     const sticker = await downloadMedia(ctx.app, visual.source);
     const kind = describeBuffer(sticker);
     if (kind === 'unknown') {
-      throw new UserError('Format sticker tidak dikenali ffmpeg. Coba sticker gambar/GIF biasa.');
+      throw new UserError('Format sticker tidak dikenali. Coba sticker gambar/GIF biasa.');
     }
 
     const audio = findAudio(ctx.quoted?.message);
 
     const result = await withTempDir(async (dir) => {
-      const input = path.join(dir, `sticker.${kind}`);
       const output = path.join(dir, 'out.mp4');
-      await writeFile(input, sticker);
+      let args;
 
-      // -stream_loop -1 harus SEBELUM -i (input option), supaya sticker statis
-      // juga menjadi video berdurasi penuh dan animasi tidak berhenti di 1 frame.
-      const args = ['-y', '-stream_loop', '-1', '-i', input];
+      if (kind === 'webp') {
+        let fps = null;
+        try {
+          fps = await demuxFrames(sticker, dir);
+        } catch {
+          fps = null;
+        }
+        if (fps) {
+          // Animated WebP: ffmpeg server sering tidak bisa membaca chunk ANIM/ANMF.
+          // Frame didemux dulu pakai node-webpmux, lalu dirangkai jadi video.
+          args = ['-y', '-framerate', String(fps), '-i', path.join(dir, 'frame_%03d.webp')];
+        }
+      }
+
+      if (!args) {
+        const input = path.join(dir, `sticker.${kind}`);
+        await writeFile(input, sticker);
+        args = ['-y', '-stream_loop', '-1', '-i', input];
+      }
 
       if (audio) {
         try {
