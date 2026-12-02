@@ -50,7 +50,7 @@ export async function startBot(app) {
         creds: state.creds,
         keys: makeCacheableSignalKeyStore(state.keys, app.baileysLogger)
       },
-      browser: Browsers.ubuntu(config.botName),
+      browser: config.companionClass === 'android' ? Browsers.android(config.botName) : Browsers.ubuntu(config.botName),
       markOnlineOnConnect: false,
       syncFullHistory: false,
       getMessage: async (key) => app.messages.get(key.id)
