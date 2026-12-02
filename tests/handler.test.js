@@ -273,8 +273,7 @@ test('infogrup dan tagall membaca metadata grup yang benar', async (t) => {
   await send(ADMIN, '.tagall', { group: true });
   assert.match(lastText(), /TAG ALL/);
   const tagall = state.sent.at(-1).content;
-  assert.equal(tagall.mentionAll, true);
-  assert.match(tagall.text, /@all/);
+  assert.ok(Array.isArray(tagall.mentions) && tagall.mentions.length === 4);
   assert.match(tagall.text, /1\./);
   assert.match(tagall.text, /4\./);
 });

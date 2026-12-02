@@ -1,10 +1,23 @@
+import { jidNormalizedUser } from '@whiskeysockets/baileys';
 import { displayNumber } from '../../src/core/identity.js';
-import { withMentionAll } from '../../src/core/mentions.js';
+
+function mentionJid(participant, addressingMode) {
+  const isLidGroup = addressingMode === 'lid';
+  const candidates = isLidGroup
+    ? [participant?.lid, participant?.id]
+    : [participant?.id, participant?.phoneNumber, participant?.lid];
+  for (const candidate of candidates) {
+    if (!candidate) continue;
+    const jid = jidNormalizedUser(candidate);
+    if (jid && jid.includes('@')) return jid;
+  }
+  return null;
+}
 
 export default {
   name: 'tagall',
   aliases: ['everyone', 'tag', 'taggrup', 'tagsemua'],
-  description: 'Tag semua anggota (daftar nama + @all native)',
+  description: 'Tag semua anggota (daftar nama + mention asli)',
   usage: '[pesan]',
   groupOnly: true,
   adminOnly: true,
@@ -12,21 +25,28 @@ export default {
   cooldown: 15,
 
   async execute(ctx) {
-    const participants = ctx.groupMeta?.participants || [];
+    const meta = ctx.groupMeta;
+    const participants = meta?.participants || [];
     if (!participants.length) {
       return ctx.reply('👥 Tidak ada anggota yang terbaca di grup ini.');
     }
 
+    const addressingMode = meta?.addressingMode;
+    const mentions = [];
     const lines = participants.map((participant, index) => {
-      const number = displayNumber(participant.phoneNumber || participant.id || participant.lid);
+      const jid = mentionJid(participant, addressingMode);
+      if (jid) mentions.push(jid);
+      const number = displayNumber(jid || participant?.phoneNumber || participant?.id || participant?.lid);
       return `${index + 1}. @${number}`;
     });
 
     const header = ctx.argText ? `📢 *${ctx.argText}*` : '📢 *TAG ALL*';
-    const text = `${header}\n\n${lines.join('\n')}\n\n@all`;
+    const text = `${header}\n\n${lines.join('\n')}`;
 
-    // Kirim langsung via sock agar tidak dibungkus styleText, dan pakai @all native.
-    const content = withMentionAll(text);
+    // Kirim langsung via sock agar mentions tidak tersaring oleh decorator.
+    // JID dinormalisasi ke format penuh (@s.whatsapp.net / @lid) agar WhatsApp
+    // mengenali tiap @nomor sebagai mention asli yang bisa diklik.
+    const content = { text, mentions };
     try {
       const sent = await ctx.app.sock.sendMessage(ctx.jid, content);
       ctx.app.messages.remember(sent);
