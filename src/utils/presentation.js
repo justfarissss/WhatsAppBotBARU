@@ -8,6 +8,8 @@ export const CATEGORY_ICONS = {
   games: '🎮',
   sticker: '🎨',
   download: '⬇️',
+  image: '🖼️',
+  search: '🔎',
   admin: '🛡️',
   owner: '👑'
 };
@@ -18,6 +20,8 @@ export const CATEGORY_TITLES = {
   games: 'G A M E S',
   sticker: 'S T I C K E R',
   download: 'D O W N L O A D',
+  image: 'I M A G E',
+  search: 'S E A R C H',
   admin: 'C O N T R O L L E R',
   owner: 'O W N E R'
 };

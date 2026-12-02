@@ -90,6 +90,46 @@ export async function downloadVideo(query) {
   });
 }
 
+// Download media dari platform sosial (TikTok / Instagram / Facebook) lewat yt-dlp.
+export async function downloadSocial(url) {
+  if (!/^https?:\/\//i.test(url)) {
+    throw new UserError('Kirim link TikTok / Instagram / Facebook yang valid.');
+  }
+
+  return withTempDir(async (dir) => {
+    const args = [
+      '--no-playlist', '--no-warnings', '--no-progress',
+      '-f', 'best[ext=mp4]/best',
+      '--merge-output-format', 'mp4',
+      '--max-filesize', '100M',
+      '--trim-filenames', '120',
+      '-o', path.join(dir, '%(id)s.%(ext)s'),
+      ...splitArgs(config.tools.ytdlpArgs),
+      url
+    ];
+
+    let result;
+    try {
+      result = await runProcess(config.tools.ytdlp, args, { timeoutMs: 600000 });
+    } catch (error) {
+      const log = `${error.stdout || ''}\n${error.stderr || ''}`;
+      if (/Unsupported URL|not available|private|login required/i.test(log)) {
+        throw new UserError('Link tidak bisa diunduh (mungkin private / butuh login).');
+      }
+      throw new UserError('Gagal mengunduh media. Coba link lain.', { cause: error });
+    }
+    const files = await readdir(dir);
+    const file = files.find((name) => /\.(mp4|jpg|jpeg|png|webp)$/i.test(name));
+    if (!file) throw new UserError('Media tidak ditemukan setelah diunduh.');
+    const ext = path.extname(file).toLowerCase();
+    const mimetype = ['.jpg', '.jpeg'].includes(ext) ? 'image/jpeg'
+      : ext === '.png' ? 'image/png'
+      : ext === '.webp' ? 'image/webp'
+      : 'video/mp4';
+    return { buffer: await readFile(path.join(dir, file)), mimetype, ext };
+  });
+}
+
 function splitArgs(value) {
   const parts = String(value || '').match(/(?:[^\s"]+|"[^"]*")+/g) || [];
   return parts.map((part) => part.replace(/^"|"$/g, ''));

@@ -1,7 +1,8 @@
-# KM Studio — WhatsApp Bot
+# CLOVE BOT — WhatsApp Bot
 
 Bot WhatsApp berbasis [Baileys](https://github.com/WhiskeySockets/Baileys) (JavaScript biasa, tanpa TypeScript).
-Fitur utama: sticker biasa / GIF / crop / sticker suara, download MP3, game dengan uang, token untuk game/download/sticker (command lain gratis), daily claim, XP & level, achievement, admin grup, dan penyimpanan database (file lokal untuk testing, Firebase untuk produksi).
+Tema: **CLOVE SYSTEM**. Nama command utama bahasa Inggris, dengan alias bahasa Indonesia.
+Fitur utama: sticker / sticker suara / sticker ke video, download YouTube + TikTok/Instagram/Facebook, HD foto, hapus background, pencarian Pinterest & anime, game dengan uang, ekonomi token, XP & level, achievement, admin grup, info bot, request/report ke owner, dan database lokal atau Firebase.
 
 ---
 
@@ -24,14 +25,16 @@ Fitur utama: sticker biasa / GIF / crop / sticker suara, download MP3, game deng
 
 ## Fitur
 
-- **Sticker**: gambar → sticker, video/GIF → sticker animasi, mode crop, sticker → gambar, dan **sticker suara** (sticker dengan audio seperti fitur WhatsApp terbaru, durasi penuh tanpa dipotong).
-- **Download MP3**: kirim link YouTube (atau sumber lain yang didukung yt-dlp) atau judul lagu, bot mengirim audio MP3 langsung ke chat.
+- **Sticker**: gambar → sticker, video/GIF → sticker animasi, mode crop, sticker → gambar, **sticker suara** (durasi penuh), dan `tovideo` (sticker/GIF → video, audio ikut bila ada).
+- **Download**: MP3/MP4 YouTube lewat yt-dlp, plus TikTok, Instagram, dan Facebook.
+- **Image**: `hd` (perbesar + pertajam foto) dan `removebg` (hapus background via API remove.bg).
+- **Search**: `pinterest` dan `anime` (Jikan API).
 - **Akun**: `.daftar` (dapat 50 token), `.daily` untuk claim token & uang harian, profil dengan nama, nomor, level, XP, token, uang, dan achievement. Hanya game, download, dan sticker yang memotong 1 token; command lain gratis.
 - **XP & level**: hanya didapat dari chat nyata di grup (DM tidak ada XP). User yang spam tidak mendapat XP sama sekali.
 - **Game pakai uang (bet)**: semua game mengharuskan taruhan; uang dipotong dulu, kalau menang dibayar `taruhan × kelipatan`. Tersedia slot, coinflip, dadu, suit, roulette, blackjack, mines, dan lottery dengan tingkat kesulitan berbeda. Uang hasil menang bisa ditukar menjadi token.
 - **Achievement**: "Hoki" didapat dari jackpot slot. Achievement lain bisa ditambahkan manual oleh owner.
 - **Admin grup**: tagall, hidetag, kick, add, promote, demote, buka/tutup grup, ubah nama & deskripsi, link grup, reset link, dan info grup.
-- **Owner**: tambah/kurangi token & uang, beri/hapus achievement, backup database, reload command tanpa restart, join grup via invite, dan cek spesifikasi server lengkap (`.serverinfo`).
+- **Owner**: tambah/kurangi token & uang, beri/hapus achievement, backup database, reload command, join grup, `.infobot` (tanpa IP + kontak owner), dan menerima `.request` / `.report` dari user.
 - **Mode god**: nomor di `GOD_MODE_NUMBERS` (default `6285179700030`) memakai bot tanpa potong token, tanpa cooldown, tanpa registrasi, dan uang/token tampil unlimited (∞). Cocok untuk pemilik bot.
 - **Cooldown** per command, dan hanya user terdaftar yang bisa memakai command.
 - **Database**: file JSON lokal (untuk testing) atau Firebase Firestore (produksi / backup).
@@ -107,7 +110,11 @@ Setelah tersambung, coba di chat pribadi bot:
 
 | Variabel | Default | Fungsi |
 |---|---|---|
-| `BOT_NAME` | `KM Studio` | Nama bot (menu, profil, pesan) |
+| `BOT_NAME` | `CLOVE BOT` | Nama bot (menu, profil, pesan) |
+| `COMPANION_CLASS` | `web` | `android` = companion HP (satu-satunya jalur view-once; perlu pairing ulang) |
+| `OWNER_CONTACT_NAME` | `Owner Clove Bot` | Nama kontak owner di `.infobot` |
+| `OWNER_CONTACT_NUMBER` | `OWNER_NUMBERS` | Nomor kontak owner yang dikirim `.infobot` |
+| `REMOVEBG_API_KEY` | _(kosong)_ | API key remove.bg untuk `.removebg` |
 | `PREFIX` | `.` | Awalan command |
 | `OWNER_NUMBERS` | _(kosong)_ | Nomor owner, pisahkan dengan koma. Akun bot sendiri juga dianggap owner |
 | `PAIRING_NUMBER` | _(kosong)_ | Isi nomor (62…) untuk login dengan kode pairing, bukan QR |
@@ -123,8 +130,8 @@ Setelah tersambung, coba di chat pribadi bot:
 | `YTDLP_ARGS` | `--js-runtimes node` | Argumen tambahan yt-dlp |
 | `MAX_MP4_SECONDS` | `600` | Batas durasi download MP4 (detik) |
 | `STICKER_FPS` | `30` | FPS sticker animasi/GIF (maks 30) |
-| `STICKER_PACK` | `KM Studio` | Nama pack di metadata sticker |
-| `STICKER_AUTHOR` | `KM Studio Bot` | Publisher di metadata sticker |
+| `STICKER_PACK` | `CLOVE BOT` | Nama pack di metadata sticker |
+| `STICKER_AUTHOR` | `CLOVE BOT Bot` | Publisher di metadata sticker |
 | `START_TOKENS` | `50` | Token saat daftar |
 | `DAILY_TOKENS` | `10` | Token dari `.daily` |
 | `DAILY_MONEY` | `1000` | Uang dari `.daily` |
@@ -142,108 +149,116 @@ Setelah tersambung, coba di chat pribadi bot:
 
 ## 4. Daftar command
 
-Prefix default `.`. Angka "Cooldown" adalah jeda per user untuk command tersebut. **Semua command publik juga kena global cooldown minimal 5 detik antar command** (bisa diatur lewat `GLOBAL_COMMAND_COOLDOWN_MS`); owner/god tidak kena cooldown sama sekali. **Hanya command game, download, dan sticker yang memakai 1 token.** Command umum, ekonomi, admin, dan owner **gratis** — termasuk `menu`, `daftar`, `daily`, `tukar`, `profil`, `ping`, `setnama`, `infogrup`, dan semua command admin/owner. Yang berbayar hanya: `slot`, `coinflip`, `dadu`, `suit`, `rolet`, `blackjack`, `mines`, `lottery`, `mp3`, `mp4`, `sticker`, `stickergif`, `stickercrop`, `toimg`, `stickeraudio`.
+Prefix default `.`. Nama command utama **bahasa Inggris**, tapi hampir semuanya punya alias bahasa Indonesia / singkatan, jadi dua-duanya bisa dipakai. Hanya **game, download, dan sticker** yang memotong 1 token; command lain gratis. Game **wajib di grup** (chat pribadi dibalas alert + link komunitas).
 
-**Umum**
+**Umum & informasi**
 
 | Command | Alias | Fungsi | Cooldown |
 |---|---|---|---|
-| `menu` | help, bantuan, m | Daftar semua command (tampilan box) | 3s |
-| `ownermenu` | menuowner, owner | Menu khusus owner | 3s |
+| `menu` | help, bantuan, m | Menu utama (tema CLOVE SYSTEM) | 3s |
+| `ownermenu` | menuowner, owner | Menu owner | 3s |
 | `adminmenu` | menuadmin | Menu admin grup | 3s |
-| `groupmenu` | menugrup | Menu manajemen grup | 3s |
+| `groupmenu` | menugrup | Menu grup | 3s |
 | `gamesmenu` | menugame, gamemenu | Menu game | 3s |
 | `stickermenu` | menusticker | Menu sticker | 3s |
 | `downloadmenu` | menudownload | Menu download | 3s |
-| `ekonomimenu` | menuekonomi, coinmenu | Menu ekonomi & token | 3s |
-| `othermenu` | menuother, miscmenu | Menu umum lainnya | 3s |
-| `daftar` | register, reg | Daftar akun, dapat 50 token | 3s |
-| `profil` | profile, me, saldo, balance | Lihat profil (tag/reply untuk cek user lain) | 3s |
-| `setnama <nama>` | setusername, namaku | Ubah nama profil | 5s |
-| `ping` | status | Cek bot aktif + latensi (ms) + uptime | 3s |
-| `donate` | donasi, qris, traktir | Kirim QRIS untuk donasi KM Studio (gambar di `assets/qris.png`) | 5s |
-
-> **Tampilan pesan:** semua balasan teks command dibungkus kerangka profesional otomatis:
-> ```
-> ╔══✪〘 NAMA COMMAND 〙✪══
-> ║
-> ╠➥ baris pertama
-> ╠➥ baris kedua
-> ║
-> ╚═〘 KM STUDIO 〙
-> ```
-> Format ini diterapkan pusat di `src/utils/presentation.js`, jadi command baru otomatis ikut rapi tanpa perlu diatur manual.
+| `economymenu` | menuekonomi, ekonomimenu | Menu ekonomi | 3s |
+| `imagemenu` | menugambar | Menu image | 3s |
+| `searchmenu` | menusearch | Menu pencarian | 3s |
+| `othermenu` | menuother, menulain | Menu lainnya | 3s |
+| `register` | daftar, reg | Daftar akun, dapat 50 token | 3s |
+| `profile` | profil, me, saldo | Profil + foto (fallback foto bot) | 3s |
+| `setname` | setnama, namaku | Ubah nama profil | 5s |
+| `ping` | status | Latensi + uptime | 3s |
+| `infobot` | botinfo, about, tentangbot | Info bot + kontak owner (tanpa IP) | 3s |
+| `request` | req, permintaan | Kirim permintaan fitur ke owner | 20s |
+| `report` | bug, lapor | Kirim laporan error/masalah ke owner | 20s |
+| `donate` | donasi, qris, traktir | QRIS donasi | 5s |
 
 **Ekonomi**
 
 | Command | Alias | Fungsi | Cooldown |
 |---|---|---|---|
-| `daily` | claim, harian | Claim token & uang harian (gratis, **24 jam sejak klaim**, termasuk owner/god) | 3s |
-| `tukar <jumlah\|all>` | exchange, tukarkoin | Tukar uang menjadi token | 5s |
-| `give <@user\|nomor> <jumlah>` | transfer, kirimuang | Transfer uang (tag atau reply) | 5s |
-| `give <@user\|nomor> <jumlah>` | transfer, kirimuang | Transfer uang (bisa tag atau reply) | 5s |
+| `daily` | claim, harian | Claim token & uang harian (24 jam sejak klaim) | 3s |
+| `exchange` | tukar, tukarkoin | Tukar uang jadi token | 5s |
+| `give` | kirimuang, kasih, transfer | Transfer uang (tag/nomor/reply; nomor otomatis dinormalisasi) | 5s |
+| `leaderboard` | topmoney, topuang, lb | 10 kaya teratas per grup | 10s |
 
-**Game**
-
-| Command | Alias | Fungsi | Cooldown |
-|---|---|---|---|
-| `slot <jumlah\|all>` | spin | Slot machine, bonus token & jackpot | 10s |
-| `coinflip <jumlah\|all>` | cf, koin | Lempar koin otomatis (bot acak kepala/ekor, ×2) | 5s |
-| `dadu <jumlah\|all> <1-6>` | dice | Tebak dadu (×6) | 5s |
-| `suit <jumlah\|all> <batu\|gunting\|kertas>` | rps | Suit (×2,5; seri uang kembali) | 5s |
-| `rolet <jumlah\|all> <merah\|hitam\|hijau>` | roulette | Merah/hitam ×2, hijau ×36 | 10s |
-| `blackjack <jumlah\|all>` | bj | Blackjack otomatis (×2, natural ×2,5) | 10s |
-| `mines <jumlah\|all> <1-8>` | mine | Pilih peti, makin banyak mine makin susah | 10s |
-| `lottery <jumlah\|all> <a> <b> <c>` | lotto, togel | 3 angka 1-30 (×1,5 / ×8 / ×100) | 15s |
-
-**Sticker & download**
+**Game** (wajib grup)
 
 | Command | Alias | Fungsi | Cooldown |
 |---|---|---|---|
-| `sticker` | s, stiker | Gambar/video/GIF → sticker | 5s |
-| `stickergif` | sgif, stikergif | Video/GIF → sticker animasi | 10s |
-| `stickercrop` | scrop, stikercrop | Sticker dipotong penuh tanpa area kosong | 5s |
-| `toimg` | toimage, img | Sticker → gambar | 5s |
-| `stickeraudio` | saudio, soundsticker | Sticker dengan suara | 15s |
-| `mp3 <link atau judul>` | ytmp3, song | Download audio MP3 dan kirim ke chat | 30s |
-| `mp4 <link atau judul>` | ytmp4, video | Download video MP4, langsung kirim video tanpa caption | 30s |
+| `slot` | spin, mesin | Slot machine + jackpot | 10s |
+| `coinflip` | cf, koin | Lempar koin ×2 | 5s |
+| `dice` | dadu | Tebak 1-6 ×6 | 5s |
+| `suit` | rps, adu | Batu/gunting/kertas | 5s |
+| `roulette` | rolet, ruleta | Merah/hitam ×2, hijau ×36 | 10s |
+| `blackjack` | bj, kartu | Blackjack otomatis | 10s |
+| `mines` | mine, ranjau | Pilih peti | 10s |
+| `lottery` | lotto, togel | 3 angka 1-30 | 15s |
 
-**Admin grup** (hanya di grup, hanya untuk admin; bot harus admin untuk aksi yang mengubah grup)
+**Download**
+
+| Command | Alias | Fungsi | Cooldown |
+|---|---|---|---|
+| `mp3` | ytmp3, lagu | Download audio MP3 | 30s |
+| `mp4` | ytmp4, video | Download video MP4 | 30s |
+| `tiktok` | tt | Download video TikTok | 15s |
+| `instagram` | ig | Download video/foto Instagram | 15s |
+| `facebook` | fb | Download video/foto Facebook | 15s |
+
+**Sticker & image**
+
+| Command | Alias | Fungsi | Cooldown |
+|---|---|---|---|
+| `sticker` | s, stiker | Gambar/video/GIF → sticker | 0s |
+| `stickergif` | sgif | Video/GIF → sticker animasi | 0s |
+| `stickercrop` | scrop | Crop sticker penuh | 0s |
+| `stickeraudio` | saudio | Sticker dengan audio (durasi penuh) | 0s |
+| `tovideo` | stvtovid | Sticker/GIF → video (audio ikut bila ada) | 5s |
+| `toimg` | toimage, gambar | Sticker → gambar | 0s |
+| `hd` | upscale, hdfoto | Perbesar + pertajam foto | 5s |
+| `removebg` | hapusbg | Hapus background (butuh `REMOVEBG_API_KEY`) | 5s |
+
+**Search**
+
+| Command | Alias | Fungsi | Cooldown |
+|---|---|---|---|
+| `pinterest` | pin | Cari gambar Pinterest | 5s |
+| `anime` | carianime | Cari anime (Jikan API) | 5s |
+
+**Admin grup** (hanya admin grup; bot harus admin untuk aksi mengubah grup)
 
 | Command | Alias | Fungsi |
 |---|---|---|
-| `tagall [pesan]` | everyone, tag | Daftar nama anggota + tag `@all` native |
-| `hidetag <pesan>` | h, hidden | Tag semua anggota via `@all` native tanpa daftar |
-| `kick @user` | tendang, remove | Keluarkan anggota (tag atau reply) |
-| `add <628…>` | tambah | Tambah anggota dengan nomor |
-| `promote @user` | jadiadmin | Jadikan admin |
-| `demote @user` | hapusadmin, unadmin | Cabut status admin |
-| `open` | buka | Semua anggota bisa kirim pesan |
-| `close` | tutup | Hanya admin yang bisa kirim pesan |
-| `namagrup <nama>` | setnamagrup, setsubject | Ubah nama grup |
-| `deskripsi <teks>` | setdesc | Ubah deskripsi grup |
-| `linkgrup` | link, invite | Ambil link undangan |
-| `resetlink` | revoke | Buat link undangan baru |
-| `infogrup` | groupinfo, ginfo | Info grup (anggota, admin, owner) |
+| `tagall` | everyone, taggrup | Daftar anggota + tag `@all` native |
+| `hidetag` | h, sembunyi | Tag semua tanpa daftar |
+| `kick` | tendang | Keluarkan anggota |
+| `add` | tambah | Tambah anggota via nomor |
+| `promote` | jadiadmin | Jadikan admin |
+| `demote` | hapusadmin | Cabut admin |
+| `open` | buka | Grup terbuka |
+| `close` | tutup | Grup hanya admin |
+| `groupname` | namagrup | Ubah nama grup |
+| `description` | deskripsi | Ubah deskripsi grup |
+| `grouplink` | linkgrup | Link undangan |
+| `resetlink` | revoke | Link baru |
+| `groupinfo` | infogrup | Info grup |
+| `listmember` | daftarmember, anggota | Daftar anggota tanpa tag |
 
-> `tagall` dan `hidetag` memakai fitur **@all native** WhatsApp (`mentionAll`), jadi tag tampil sebagai mention normal dengan **nama kontak**, bukan daftar `@nomor` mentah. Nama diambil dari contact name → nama WhatsApp → username → nomor (jika tidak ada nama).
-
-**Owner** (hanya nomor di `OWNER_NUMBERS` dan akun bot)
+**Owner**
 
 | Command | Alias | Fungsi |
 |---|---|---|
-| `addtoken <@user\|nomor> <jumlah>` | givetoken | Tambah atau kurangi token |
-| `removetoken <@user\|nomor> <jumlah>` | kurangtoken, taketoken | Kurangi token user |
-| `settoken <@user\|nomor> <jumlah>` | settokens | Set token user ke nilai tertentu |
-| `addmoney <@user\|nomor> <jumlah>` | givemoney | Tambah atau kurangi uang |
-| `removemoney <@user\|nomor> <jumlah>` | kuranguang, takeuang | Kurangi uang user |
-| `setmoney <@user\|nomor> <jumlah>` | setuang | Set uang user ke nilai tertentu |
-| `addach <@user\|nomor> <nama>` | giveach | Beri achievement manual (kode `hoki` atau nama bebas) |
-| `delach <@user\|nomor> <nama>` | removeach | Hapus achievement |
-| `backup` | simpan | Simpan database sekarang |
-| `reload` | muatulang | Muat ulang semua command tanpa restart |
-| `serverinfo` | server, sysinfo, spec, infoserver | Spesifikasi lengkap server Ubuntu (OS, kernel, CPU, RAM, disk, IP, ping, Docker, Node, dll) |
-| `joingrup <link/kode>` | join, joingroup, gabunggrup | Gabung ke grup via link/kode invite, atau balas pesan undangan grup |
+| `addtoken` / `removetoken` / `settoken` | givetoken, kurangtoken, aturtoken | Kelola token |
+| `addmoney` / `removemoney` / `setmoney` | tambahuang, kuranguang, setuang | Kelola uang |
+| `addach` / `delach` | tambahprestasi, hapusprestasi | Kelola achievement |
+| `backup` | simpan | Simpan database |
+| `reload` | muatulang | Muat ulang command |
+| `serverinfo` | infoserver | Spesifikasi server |
+| `joingroup` | gabunggrup | Gabung grup via invite |
+
+> Semua command punya alias bahasa Indonesia. Nomor yang diketik bebas: `0851…`, `+62 851-…`, atau `62851…` semuanya dinormalisasi jadi `62851…`.
 
 ---
 
@@ -550,7 +565,7 @@ docker compose logs --tail=25 km-studio
 Catatan:
 
 - **Jangan** menjalankan `docker builder prune -f` di server lagi — build sekarang ada di GitHub.
-- Kalau image belum pernah ada di server, jalankan workflow manual lewat tab **Actions → Deploy KM Studio → Run workflow** (atau `docker compose build` sekali di server). Setelah itu deploy berikutnya cepat.
+- Kalau image belum pernah ada di server, jalankan workflow manual lewat tab **Actions → Deploy CLOVE BOT → Run workflow** (atau `docker compose build` sekali di server). Setelah itu deploy berikutnya cepat.
 
 Atau lihat tab **Actions** di GitHub.
 

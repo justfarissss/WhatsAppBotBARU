@@ -46,6 +46,13 @@ export const config = {
     ytdlp: env.YTDLP_PATH || 'yt-dlp',
     ytdlpArgs: env.YTDLP_ARGS ?? '--js-runtimes node'
   },
+  ownerContact: {
+    name: env.OWNER_CONTACT_NAME || 'Owner Clove Bot',
+    number: onlyDigits(env.OWNER_CONTACT_NUMBER) || list(env.OWNER_NUMBERS).map(onlyDigits).find(Boolean) || '6285179700030'
+  },
+  apis: {
+    removebg: env.REMOVEBG_API_KEY || ''
+  },
   sticker: {
     pack: env.STICKER_PACK || botName,
     author: env.STICKER_AUTHOR || 'KM Studio Bot'

@@ -1,7 +1,7 @@
 {
   "name": "km-studio-whatsapp-bot",
   "version": "1.0.0",
-  "description": "KM Studio - WhatsApp bot (Baileys): sticker & sticker suara, download MP3, game, ekonomi token, dan admin grup",
+  "description": "CLOVE BOT - WhatsApp bot (Baileys): sticker, download, image AI, search, game, ekonomi token, dan admin grup",
   "private": true,
   "type": "module",
   "main": "index.js",
