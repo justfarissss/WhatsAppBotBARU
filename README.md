@@ -2,7 +2,7 @@
 
 Bot WhatsApp berbasis [Baileys](https://github.com/WhiskeySockets/Baileys) (JavaScript biasa, tanpa TypeScript).
 Tema: **CLOVE SYSTEM**. Nama command utama bahasa Inggris, dengan alias bahasa Indonesia.
-Fitur utama: sticker / sticker suara / sticker ke video, download YouTube + TikTok/Instagram/Facebook, HD foto, pencarian Pinterest & anime, game dengan uang, ekonomi token, XP & level, achievement, admin grup, info bot, request/report ke owner, dan database lokal atau Firebase.
+Fitur utama: sticker / sticker suara / sticker ke video, download YouTube + TikTok/Instagram, HD foto, pencarian Pinterest & anime, game dengan uang, ekonomi token, XP & level, achievement, admin grup, info bot, request/report ke owner, dan database lokal atau Firebase.
 
 ---
 
@@ -204,9 +204,8 @@ Prefix default `.`. Nama command utama **bahasa Inggris**, tapi hampir semuanya 
 | `mp4` | ytmp4, video | Download video MP4 | 30s |
 | `tiktok` | tt | Download video TikTok | 15s |
 | `instagram` | ig | Download video/foto Instagram | 15s |
-| `facebook` | fb | Download video/foto Facebook | 15s |
 
-> `.tiktok`, `.instagram`, dan `.facebook` **tidak memakai yt-dlp** (yt-dlp sering gagal pada Instagram karena konten foto/carousel atau butuh login). Ketiga command ini wajib `SOCLIP_API_KEY`. yt-dlp tetap dipakai untuk `.mp3` dan `.mp4` (YouTube).
+> `.tiktok` dan `.instagram` **tidak memakai yt-dlp** (yt-dlp sering gagal pada Instagram karena konten foto/carousel atau butuh login). Keduanya wajib `SOCLIP_API_KEY`. yt-dlp tetap dipakai untuk `.mp3` dan `.mp4` (YouTube).
 
 **Sticker & image**
 
