@@ -9,6 +9,11 @@ export default {
   cooldown: 3,
 
   execute(ctx) {
-    return ctx.reply(buildSubmenu(ctx, ['general', 'economy'], { title: 'MENU LAINNYA', icon: '✪' }));
+    const diMenuUtama = ['register', 'daily', 'profile', 'report', 'request', 'setname', 'infobot', 'ping'];
+    return ctx.reply(buildSubmenu(ctx, ['general', 'economy'], {
+      title: 'MENU LAINNYA',
+      icon: '✪',
+      exclude: diMenuUtama
+    }));
   }
 };

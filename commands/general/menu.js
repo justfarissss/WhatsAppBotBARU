@@ -11,7 +11,9 @@ export default {
   execute(ctx) {
     const commands = ctx.registry.all().filter((command) => ctx.isOwner || !command.ownerOnly);
 
-    const start = commands.filter((command) => ['register', 'daily', 'profile'].includes(command.name));
+    const start = commands.filter((command) =>
+      ['register', 'daily', 'profile', 'report', 'request', 'setname', 'infobot', 'ping'].includes(command.name)
+    );
     const menus = commands
       .filter((command) => command.name === 'menu' || command.name.endsWith('menu'))
       .sort((a, b) => a.name.localeCompare(b.name));
