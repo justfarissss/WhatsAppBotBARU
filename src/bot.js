@@ -24,6 +24,7 @@ export async function startBot(app) {
 
   installSoundStickerEncoder();
   hotReloader = startHotReload(app);
+  logger.info(`Resolver sosial: ${config.soclipKey ? 'soclip aktif' : 'soclip TIDAK aktif (SOCLIP_API_KEY kosong / belum dibaca container)'}`);
 
   async function connect() {
     const { state, saveCreds } = await useMultiFileAuthState(config.authDir);
