@@ -101,7 +101,17 @@ async function soclipResolve(url) {
     body: JSON.stringify({ url }),
     signal: AbortSignal.timeout(60000)
   });
-  if (!response.ok) throw new Error(`soclip HTTP ${response.status}`);
+  if (!response.ok) {
+    const body = await response.text().catch(() => '');
+    let reason = body.trim();
+    try {
+      const parsed = JSON.parse(body);
+      reason = parsed?.error || parsed?.message || parsed?.detail || reason;
+    } catch {
+      // body bukan JSON
+    }
+    throw new Error(`soclip HTTP ${response.status}${reason ? `: ${String(reason).slice(0, 240)}` : ''}`);
+  }
   const json = await response.json();
   let medias = json?.data?.medias || [];
 
@@ -161,6 +171,13 @@ export async function downloadSocial(url) {
     } catch (error) {
       lastError = error.message || String(error);
     }
+  }
+  if (/facebook|fb\.watch/i.test(url)) {
+    throw new UserError(
+      `Gagal mengunduh Facebook (${lastError}). soclip hanya mendukung Reel/video publik: ` +
+      'facebook.com/reel/…, link watch, fb.watch, atau link share dari aplikasi. ' +
+      'Video private, grup, atau yang dibatasi wilayah tidak bisa diunduh.'
+    );
   }
   throw new UserError(`Gagal mengunduh media (${lastError}). Cek SOCLIP_API_KEY / kuota, atau coba link lain.`);
 }
