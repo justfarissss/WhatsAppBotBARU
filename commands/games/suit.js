@@ -12,6 +12,7 @@ const VERDICT = {
 
 export default {
   name: 'suit',
+  groupOnly: true,
   aliases: ['rps'],
   description: 'Suit melawan bot (menang ×2,5; seri uang kembali)',
   usage: '<jumlah|all> <batu|gunting|kertas>',

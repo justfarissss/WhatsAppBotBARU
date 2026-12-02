@@ -35,7 +35,7 @@ async function setup(t) {
   };
   const send = async (text) => {
     await handleMessage(app, {
-      key: { remoteJid: dm(GOD), fromMe: false, id: `I${state.sent.length + 1}` },
+      key: { remoteJid: GROUP, participant: dm(GOD), fromMe: false, id: `I${state.sent.length + 1}` },
       message: { conversation: text },
       pushName: 'God',
       messageTimestamp: Math.floor(Date.now() / 1000)

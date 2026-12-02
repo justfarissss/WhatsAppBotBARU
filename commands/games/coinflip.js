@@ -8,6 +8,7 @@ const SIDES = ['kepala', 'ekor'];
 
 export default {
   name: 'coinflip',
+  groupOnly: true,
   aliases: ['cf', 'koin'],
   description: 'Lempar koin otomatis (bot yang acak hasilnya, ×2)',
   usage: '<jumlah|all>',

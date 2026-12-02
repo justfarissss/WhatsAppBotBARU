@@ -149,7 +149,13 @@ async function runCommandInner(app, ctx) {
     app.logger.tag('COMMAND').warn(`${command.name} | ditolak | bukan owner | user=${sender.userId}`);
     return reply('⛔ Command ini khusus owner bot. Tidak bisa dipakai sembarangan.');
   }
-  if (command.groupOnly && !isGroup) return reply('👥 Command ini hanya bisa dipakai di dalam grup.');
+  if (command.groupOnly && !isGroup) {
+    return reply(
+      command.category === 'games'
+        ? '🎮 Game hanya bisa dimainkan di dalam grup.\nAjak teman-temanmu dan main di grup biar adil dan rame ya.'
+        : '👥 Command ini hanya bisa dipakai di dalam grup.'
+    );
+  }
   if (command.privateOnly && isGroup) return reply('💬 Command ini hanya bisa dipakai di chat pribadi.');
   if (command.requireRegister && !user && !ctx.isGod) return reply(`📝 Kamu belum terdaftar. Ketik *${prefix}daftar* dulu ya.`);
 

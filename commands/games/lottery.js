@@ -6,6 +6,7 @@ import { formatNumber, formatWallet } from '../../src/utils/format.js';
 
 export default {
   name: 'lottery',
+  groupOnly: true,
   aliases: ['lotto', 'togel'],
   description: 'Lottery 3 angka (1-30): 1 cocok ×1,5; 2 cocok ×8; 3 cocok ×100',
   usage: '<jumlah|all> <a> <b> <c>',

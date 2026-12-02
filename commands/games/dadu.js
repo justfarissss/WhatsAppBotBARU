@@ -6,6 +6,7 @@ import { formatNumber, formatWallet } from '../../src/utils/format.js';
 
 export default {
   name: 'dadu',
+  groupOnly: true,
   aliases: ['dice'],
   description: 'Tebak dadu (1/6 menang, ×6)',
   usage: '<jumlah|all> <1-6>',

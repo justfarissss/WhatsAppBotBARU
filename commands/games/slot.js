@@ -9,6 +9,7 @@ const SPIN = '🔄';
 
 export default {
   name: 'slot',
+  groupOnly: true,
   title: 'SLOT MACHINE',
   aliases: ['spin'],
   description: 'Main slot pakai uang (taruhan × hasil)',

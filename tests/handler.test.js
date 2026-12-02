@@ -96,7 +96,7 @@ async function setup(t, { botIsAdmin = true } = {}) {
 
 test('user belum terdaftar ditolak untuk command berbayar', async (t) => {
   const { app, send, lastText } = await setup(t);
-  await send(MEMBER, '.coinflip 1000');
+  await send(MEMBER, '.coinflip 1000', { group: true });
   assert.match(lastText(), /belum terdaftar/);
   assert.equal(app.repo.all().length, 0);
 });
@@ -118,7 +118,7 @@ test('daftar memberi 50 token; command info gratis, game/sticker/download memoto
   assert.match(lastText(), /Token   : 50/);
 
   app.economy.addMoney(app.repo.get(MEMBER), 50000);
-  await send(MEMBER, '.coinflip 1000');
+  await send(MEMBER, '.coinflip 1000', { group: true });
   assert.equal(app.repo.get(MEMBER).tokens, 49);
 });
 
@@ -154,29 +154,29 @@ test('cooldown per command mencegah pemakaian beruntun dan spam balasan', async 
   await send(MEMBER, '.daftar');
   app.economy.addMoney(app.repo.get(MEMBER), 50000);
 
-  await send(MEMBER, '.coinflip 1000');
+  await send(MEMBER, '.coinflip 1000', { group: true });
   const afterFirst = app.repo.get(MEMBER).tokens;
   assert.equal(afterFirst, 49);
   assert.match(lastText(), /COIN FLIP/);
 
   // Percobaan pertama saat masih cooldown: dapat satu pesan penjelasan.
-  await send(MEMBER, '.coinflip 1000');
+  await send(MEMBER, '.coinflip 1000', { group: true });
   assert.match(lastText(), /Tunggu \d+ detik/);
   assert.match(lastText(), /hanya dikirim sekali/);
   const countAfterNotice = state.sent.length;
   assert.equal(app.repo.get(MEMBER).tokens, afterFirst, 'command yang kena cooldown tidak boleh memotong token');
 
   // Percobaan berikutnya dalam masa cooldown yang sama: bot diam (tidak mengirim balasan).
-  await send(MEMBER, '.coinflip 1000');
-  await send(MEMBER, '.coinflip 1000');
+  await send(MEMBER, '.coinflip 1000', { group: true });
+  await send(MEMBER, '.coinflip 1000', { group: true });
   assert.equal(state.sent.length, countAfterNotice, 'balasan cooldown tidak boleh dikirim berulang');
   assert.equal(app.repo.get(MEMBER).tokens, afterFirst);
 
   // Setelah cooldown diakhiri, command bisa dipakai lagi dan pengingat direset.
   app.cooldowns.clear(`coinflip:${MEMBER}`);
-  await send(MEMBER, '.coinflip 1000');
+  await send(MEMBER, '.coinflip 1000', { group: true });
   assert.match(lastText(), /COIN FLIP/);
-  await send(MEMBER, '.coinflip 1000');
+  await send(MEMBER, '.coinflip 1000', { group: true });
   assert.match(lastText(), /hanya dikirim sekali/);
 });
 
@@ -209,7 +209,7 @@ test('token habis menghentikan command berbayar', async (t) => {
   await send(MEMBER, '.daftar');
   app.repo.get(MEMBER).tokens = 0;
 
-  await send(MEMBER, '.coinflip 1000');
+  await send(MEMBER, '.coinflip 1000', { group: true });
   assert.match(lastText(), /Token kamu habis/);
   assert.match(lastText(), /\.daily/);
 });
@@ -220,11 +220,11 @@ test('error pemakaian mengembalikan token dan tidak mengunci cooldown', async (t
   app.economy.addMoney(app.repo.get(MEMBER), 50000);
   const before = app.repo.get(MEMBER).tokens;
 
-  await send(MEMBER, '.slot');
+  await send(MEMBER, '.slot', { group: true });
   assert.match(lastText(), /Taruhan wajib/);
   assert.equal(app.repo.get(MEMBER).tokens, before, 'token harus dikembalikan');
 
-  await send(MEMBER, '.coinflip 1000');
+  await send(MEMBER, '.coinflip 1000', { group: true });
   assert.doesNotMatch(lastText(), /Tunggu/, 'cooldown harus sudah dibatalkan oleh error');
   assert.match(lastText(), /COIN FLIP/);
 });
@@ -313,7 +313,7 @@ test('coinflip otomatis: user cukup Input taruhan tanpa memilih sisi', async (t)
   await send(MEMBER, '.daftar');
   app.economy.addMoney(app.repo.get(MEMBER), 50000);
 
-  await send(MEMBER, '.cf 1000');
+  await send(MEMBER, '.cf 1000', { group: true });
   assert.match(lastText(), /COIN FLIP/);
   assert.match(lastText(), /Koin berputar\.\.\. hasil: \*kepala\*|\*ekor\*/);
   assert.doesNotMatch(lastText(), /Pilih \*kepala\*/);

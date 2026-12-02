@@ -13,6 +13,7 @@ const VERDICT = {
 
 export default {
   name: 'blackjack',
+  groupOnly: true,
   aliases: ['bj'],
   description: 'Blackjack otomatis (menang ×2, blackjack ×2,5)',
   usage: '<jumlah|all>',
