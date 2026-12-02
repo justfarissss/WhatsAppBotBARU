@@ -103,22 +103,39 @@ async function soclipResolve(url) {
   });
   if (!response.ok) throw new Error(`soclip HTTP ${response.status}`);
   const json = await response.json();
-  const medias = json?.data?.medias || [];
-  const media = medias.find((item) => item.type === 'video' && item.quality === 'hd') ||
-    medias.find((item) => item.type === 'video') ||
-    medias.find((item) => item.type === 'image') ||
-    medias[0];
-  if (!media?.url) throw new Error('soclip tidak mengembalikan media');
+  let medias = json?.data?.medias || [];
 
-  const file = await fetch(media.url, { redirect: 'follow', signal: AbortSignal.timeout(120000) });
-  if (!file.ok) throw new Error(`gagal unduh hasil soclip (${file.status})`);
-  const buffer = Buffer.from(await file.arrayBuffer());
-  const ext = String(media.ext || 'mp4').toLowerCase();
-  const mimetype = ['.jpg', '.jpeg'].includes(ext) || ext === 'jpg' || ext === 'jpeg' ? 'image/jpeg'
-    : ext === 'png' ? 'image/png'
-    : ext === 'webp' ? 'image/webp'
-    : 'video/mp4';
-  return { buffer, mimetype, ext };
+  // Carousel Instagram: kirim semua slide (foto DAN video), bukan cuma satu.
+  // Kalau ada beberapa kualitas video per slide, pilih HD saja supaya tidak dobel.
+  const videos = medias.filter((item) => item.type === 'video');
+  const hdVideos = videos.filter((item) => item.quality === 'hd');
+  const images = medias.filter((item) => item.type === 'image' || item.type === 'photo');
+  medias = [
+    ...(hdVideos.length ? hdVideos : videos.slice(0, 1)),
+    ...images
+  ];
+  if (!medias.length) medias = json?.data?.medias || [];
+  if (!medias.length) throw new Error('soclip tidak mengembalikan media');
+
+  const items = [];
+  for (const media of medias.slice(0, 20)) {
+    if (!media?.url) continue;
+    try {
+      const file = await fetch(media.url, { redirect: 'follow', signal: AbortSignal.timeout(120000) });
+      if (!file.ok) continue;
+      const buffer = Buffer.from(await file.arrayBuffer());
+      const ext = String(media.ext || 'mp4').toLowerCase().replace('.', '');
+      const mimetype = ['jpg', 'jpeg'].includes(ext) ? 'image/jpeg'
+        : ext === 'png' ? 'image/png'
+        : ext === 'webp' ? 'image/webp'
+        : 'video/mp4';
+      items.push({ buffer, mimetype, ext, kind: mimetype.startsWith('image/') ? 'image' : 'video' });
+    } catch {
+      // slide yang gagal dilewati, sisanya tetap dikirim
+    }
+  }
+  if (!items.length) throw new Error('semua slide gagal diunduh');
+  return { items, title: json?.data?.title || '' };
 }
 
 // Download media dari platform sosial (TikTok / Instagram / Facebook).
