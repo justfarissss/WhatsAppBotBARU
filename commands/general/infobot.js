@@ -1,5 +1,18 @@
 import { CATEGORY_TITLES } from '../../src/utils/presentation.js';
 
+function vcard(name, number) {
+  return [
+    'BEGIN:VCARD',
+    'VERSION:3.0',
+    `N:${name};;;;`,
+    `FN:${name}`,
+    'ORG:CLOVE SYSTEM',
+    `TEL;TYPE=CELL;waid=${number}:+${number}`,
+    'NOTE:Owner CLOVE BOT',
+    'END:VCARD'
+  ].join('\n');
+}
+
 export default {
   name: 'infobot',
   aliases: ['botinfo', 'about', 'tentangbot'],
@@ -9,6 +22,7 @@ export default {
 
   async execute(ctx) {
     const owner = ctx.config.ownerContact;
+    const contactName = 'CLOVE BOT — Owner';
     const categories = [...new Set(ctx.registry.all()
       .filter((command) => ctx.isOwner || command.category !== 'owner')
       .map((command) => command.category))];
@@ -17,9 +31,6 @@ export default {
     const m = Math.floor((uptime % 3600) / 60);
     const s = uptime % 60;
 
-    // Pakai link wa.me yang bisa langsung diketuk untuk chat owner.
-    // Kartu kontak sering tampil sebagai "Undang" karena WhatsApp tidak
-    // mengenali nomor dari vCard yang dikirim lewat API.
     const waLink = `https://wa.me/${owner.number}`;
 
     const text = [
@@ -36,9 +47,26 @@ export default {
       '✧ Kategori:',
       ...categories.map((category) => `   • ${CATEGORY_TITLES[category] || category.toUpperCase()}`),
       '',
-      'Ketuk link di atas untuk chat owner.'
+      'Ketuk link di atas untuk chat owner langsung.'
     ].join('\n');
 
-    return ctx.reply(text);
+    let sent = null;
+    try {
+      sent = await ctx.reply(text);
+    } catch {
+      // abaikan
+    }
+    // Kirim kartu kontak juga (dengan waid supaya terdeteksi sebagai kontak WhatsApp,
+    // bukan "Undang"). Kalau tetap tampil "Undang", cukup pakai link wa.me di atas.
+    try {
+      await ctx.sock.sendMessage(ctx.jid, {
+        contacts: {
+          displayName: contactName,
+          contacts: [{ displayName: contactName, vcard: vcard(contactName, owner.number) }]
+        }
+      }, sent ? { quoted: sent } : {});
+    } catch {
+      // abaikan
+    }
   }
 };
