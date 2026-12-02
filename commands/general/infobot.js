@@ -1,18 +1,5 @@
 import { CATEGORY_TITLES } from '../../src/utils/presentation.js';
 
-function vcard(name, number) {
-  return [
-    'BEGIN:VCARD',
-    'VERSION:3.0',
-    `N:${name};;;;`,
-    `FN:${name}`,
-    'ORG:CLOVE SYSTEM',
-    `TEL;TYPE=CELL;TYPE=VOICE:+${number}`,
-    'NOTE:Owner CLOVE BOT',
-    'END:VCARD'
-  ].join('\n');
-}
-
 export default {
   name: 'infobot',
   aliases: ['botinfo', 'about', 'tentangbot'],
@@ -22,7 +9,6 @@ export default {
 
   async execute(ctx) {
     const owner = ctx.config.ownerContact;
-    const contactName = 'CLOVE BOT — Owner';
     const categories = [...new Set(ctx.registry.all()
       .filter((command) => ctx.isOwner || command.category !== 'owner')
       .map((command) => command.category))];
@@ -30,6 +16,11 @@ export default {
     const h = Math.floor(uptime / 3600);
     const m = Math.floor((uptime % 3600) / 60);
     const s = uptime % 60;
+
+    // Pakai link wa.me yang bisa langsung diketuk untuk chat owner.
+    // Kartu kontak sering tampil sebagai "Undang" karena WhatsApp tidak
+    // mengenali nomor dari vCard yang dikirim lewat API.
+    const waLink = `https://wa.me/${owner.number}`;
 
     const text = [
       '🦋 ━━━ ⦗ 𝐂𝐋𝐎𝐕𝐄 𝐒𝐘𝐒𝐓𝐄𝐌 ⦘ ━━━ 🦋',
@@ -40,28 +31,14 @@ export default {
       `✧ Command  : ${ctx.registry.all().length}`,
       `✧ Uptime   : ${String(h).padStart(2, '0')}h ${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s`,
       `✧ Owner    : ${owner.number}`,
+      `✧ Chat     : ${waLink}`,
       '',
       '✧ Kategori:',
       ...categories.map((category) => `   • ${CATEGORY_TITLES[category] || category.toUpperCase()}`),
       '',
-      '📇 Kontak owner dikirim di bawah ini.'
+      'Ketuk link di atas untuk chat owner.'
     ].join('\n');
 
-    let sent = null;
-    try {
-      sent = await ctx.reply(text);
-    } catch {
-      // abaikan
-    }
-    try {
-      await ctx.sock.sendMessage(ctx.jid, {
-        contacts: {
-          displayName: contactName,
-          contacts: [{ displayName: contactName, vcard: vcard(contactName, owner.number) }]
-        }
-      }, sent ? { quoted: sent } : {});
-    } catch {
-      // abaikan kalau pengiriman kontak gagal
-    }
+    return ctx.reply(text);
   }
 };
