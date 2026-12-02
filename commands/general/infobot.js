@@ -4,9 +4,11 @@ function vcard(name, number) {
   return [
     'BEGIN:VCARD',
     'VERSION:3.0',
-    `N:;${name};;;`,
+    `N:${name};;;;`,
     `FN:${name}`,
-    `TEL;TYPE=CELL:+${number}`,
+    'ORG:CLOVE SYSTEM',
+    `TEL;TYPE=CELL;TYPE=VOICE:+${number}`,
+    'NOTE:Owner CLOVE BOT',
     'END:VCARD'
   ].join('\n');
 }
@@ -20,6 +22,7 @@ export default {
 
   async execute(ctx) {
     const owner = ctx.config.ownerContact;
+    const contactName = 'CLOVE BOT — Owner';
     const categories = [...new Set(ctx.registry.all()
       .filter((command) => ctx.isOwner || command.category !== 'owner')
       .map((command) => command.category))];
@@ -41,17 +44,22 @@ export default {
       '✧ Kategori:',
       ...categories.map((category) => `   • ${CATEGORY_TITLES[category] || category.toUpperCase()}`),
       '',
-      'Kontak owner dikirim terpisah.'
+      '📇 Kontak owner dikirim di bawah ini.'
     ].join('\n');
 
-    await ctx.reply(text);
+    let sent = null;
+    try {
+      sent = await ctx.reply(text);
+    } catch {
+      // abaikan
+    }
     try {
       await ctx.sock.sendMessage(ctx.jid, {
         contacts: {
-          displayName: owner.name,
-          contacts: [{ displayName: owner.name, vcard: vcard(owner.name, owner.number) }]
+          displayName: contactName,
+          contacts: [{ displayName: contactName, vcard: vcard(contactName, owner.number) }]
         }
-      });
+      }, sent ? { quoted: sent } : {});
     } catch {
       // abaikan kalau pengiriman kontak gagal
     }
