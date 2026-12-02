@@ -152,7 +152,7 @@ async function runCommandInner(app, ctx) {
   if (command.groupOnly && !isGroup) {
     return reply(
       command.category === 'games'
-        ? '🎮 Game hanya bisa dimainkan di dalam grup.\nAjak teman-temanmu dan main di grup biar adil dan rame ya.'
+        ? '🎮 Game hanya bisa dimainkan di dalam grup.\nAjak teman-temanmu dan main di grup biar adil dan rame ya.\n\nGabung komunitas bot di sini:\nhttps://chat.whatsapp.com/I8eLCcW9aQV5rJxQO54oUt'
         : '👥 Command ini hanya bisa dipakai di dalam grup.'
     );
   }
