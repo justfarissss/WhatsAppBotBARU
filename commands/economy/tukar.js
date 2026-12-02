@@ -2,8 +2,8 @@ import { UserError } from '../../src/core/errors.js';
 import { formatNumber, formatWallet } from '../../src/utils/format.js';
 
 export default {
-  name: 'tukar',
-  aliases: ['exchange', 'tukarkoin'],
+  name: 'exchange',
+  aliases: ['exchange', 'tukarkoin', 'tukar'],
   description: 'Tukar uang menjadi token',
   usage: '<jumlah uang|all>',
   cooldown: 5,

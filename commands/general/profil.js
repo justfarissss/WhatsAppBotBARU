@@ -18,8 +18,8 @@ async function profilePictureUrl(sock, candidates) {
 }
 
 export default {
-  name: 'profil',
-  aliases: ['profile', 'me', 'saldo', 'balance'],
+  name: 'profile',
+  aliases: ['profile', 'me', 'saldo', 'balance', 'profil'],
   description: 'Lihat profil, level, token, uang, dan achievement (bisa tag/reply user lain)',
   cooldown: 3,
 

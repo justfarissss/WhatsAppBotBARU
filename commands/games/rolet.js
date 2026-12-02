@@ -7,9 +7,9 @@ import { formatNumber, formatWallet } from '../../src/utils/format.js';
 const EMOJI = { merah: '🟥', hitam: '⬛', hijau: '🟩' };
 
 export default {
-  name: 'rolet',
+  name: 'roulette',
   groupOnly: true,
-  aliases: ['roulette'],
+  aliases: ['roulette', 'rolet'],
   description: 'Roulette: merah/hitam ×2, hijau ×36 (sangat langka)',
   usage: '<jumlah|all> <merah|hitam|hijau>',
   tokenCost: 1,

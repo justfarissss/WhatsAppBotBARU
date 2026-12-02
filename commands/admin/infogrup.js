@@ -2,8 +2,8 @@ import { displayNumber, isAdminParticipant } from '../../src/core/identity.js';
 import { formatDate } from '../../src/utils/format.js';
 
 export default {
-  name: 'infogrup',
-  aliases: ['groupinfo', 'ginfo'],
+  name: 'groupinfo',
+  aliases: ['groupinfo', 'ginfo', 'infogrup'],
   description: 'Lihat info grup (nama, owner, jumlah anggota, admin)',
   groupOnly: true,
   requireRegister: false,

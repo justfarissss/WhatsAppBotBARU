@@ -1,8 +1,8 @@
 import { UserError } from '../../src/core/errors.js';
 
 export default {
-  name: 'namagrup',
-  aliases: ['setnamagrup', 'setsubject'],
+  name: 'groupname',
+  aliases: ['setnamagrup', 'setsubject', 'namagrup'],
   description: 'Ubah nama grup',
   usage: '<nama baru>',
   groupOnly: true,

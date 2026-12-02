@@ -11,8 +11,8 @@ function isViewOnceStub(message) {
 }
 
 export default {
-  name: 'ngintip',
-  aliases: ['peek', 'intip'],
+  name: 'peek',
+  aliases: ['peek', 'intip', 'ngintip'],
   description: 'Ambil gambar/video dari pesan yang dibalas (termasuk sekali lihat)',
   usage: '(balas gambar/video)',
   groupOnly: true,

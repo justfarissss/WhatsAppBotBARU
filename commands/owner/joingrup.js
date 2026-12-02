@@ -1,8 +1,8 @@
 import { UserError } from '../../src/core/errors.js';
 
 export default {
-  name: 'joingrup',
-  aliases: ['join', 'joingroup', 'gabunggrup'],
+  name: 'joingroup',
+  aliases: ['join', 'joingroup', 'gabunggrup', 'joingrup'],
   description: 'Gabung ke grup WhatsApp lewat kode/link undangan (khusus owner)',
   usage: '<link atau kode invite | balas pesan undangan>',
   ownerOnly: true,

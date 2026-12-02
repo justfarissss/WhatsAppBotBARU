@@ -1,6 +1,6 @@
 export default {
-  name: 'linkgrup',
-  aliases: ['link', 'invite'],
+  name: 'grouplink',
+  aliases: ['link', 'invite', 'linkgrup'],
   description: 'Ambil link undangan grup',
   groupOnly: true,
   adminOnly: true,

@@ -1,8 +1,8 @@
 import { UserError } from '../../src/core/errors.js';
 
 export default {
-  name: 'setnama',
-  aliases: ['setusername', 'namaku'],
+  name: 'setname',
+  aliases: ['setusername', 'namaku', 'setnama'],
   description: 'Ubah nama/username di profil',
   usage: '<nama baru>',
   cooldown: 5,

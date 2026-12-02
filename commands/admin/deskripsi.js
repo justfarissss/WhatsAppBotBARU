@@ -1,8 +1,8 @@
 import { UserError } from '../../src/core/errors.js';
 
 export default {
-  name: 'deskripsi',
-  aliases: ['setdesc', 'setdeskripsi'],
+  name: 'description',
+  aliases: ['setdesc', 'setdeskripsi', 'deskripsi'],
   description: 'Ubah deskripsi grup',
   usage: '<teks deskripsi>',
   groupOnly: true,

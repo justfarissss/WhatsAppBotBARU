@@ -1,8 +1,8 @@
 import { formatNumber } from '../../src/utils/format.js';
 
 export default {
-  name: 'daftar',
-  aliases: ['register', 'reg'],
+  name: 'register',
+  aliases: ['register', 'reg', 'daftar'],
   description: 'Daftar akun bot dan dapat token awal',
   tokenCost: 0,
   requireRegister: false,

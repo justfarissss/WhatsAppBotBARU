@@ -5,9 +5,9 @@ import { applyPity, withChoice } from '../../src/services/pity.js';
 import { formatNumber, formatWallet } from '../../src/utils/format.js';
 
 export default {
-  name: 'dadu',
+  name: 'dice',
   groupOnly: true,
-  aliases: ['dice'],
+  aliases: ['dice', 'dadu'],
   description: 'Tebak dadu (1/6 menang, ×6)',
   usage: '<jumlah|all> <1-6>',
   tokenCost: 1,

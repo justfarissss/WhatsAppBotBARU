@@ -1,8 +1,8 @@
 import { buildSubmenu } from '../../src/core/menuBuilder.js';
 
 export default {
-  name: 'ekonomimenu',
-  aliases: ['menuekonomi', 'coinmenu'],
+  name: 'economymenu',
+  aliases: ['menuekonomi', 'coinmenu', 'ekonomimenu'],
   description: 'Menu ekonomi & token',
   tokenCost: 0,
   requireRegister: false,
