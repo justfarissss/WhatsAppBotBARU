@@ -31,8 +31,6 @@ export default {
     const m = Math.floor((uptime % 3600) / 60);
     const s = uptime % 60;
 
-    const waLink = `https://wa.me/${owner.number}`;
-
     const text = [
       '🦋 ━━━ ⦗ 𝐂𝐋𝐎𝐕𝐄 𝐒𝐘𝐒𝐓𝐄𝐌 ⦘ ━━━ 🦋',
       '_"Death is just a concept, right?"_',
@@ -41,13 +39,9 @@ export default {
       `✧ Prefix   : ${ctx.config.prefix}`,
       `✧ Command  : ${ctx.registry.all().length}`,
       `✧ Uptime   : ${String(h).padStart(2, '0')}h ${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s`,
-      `✧ Owner    : ${owner.number}`,
-      `✧ Chat     : ${waLink}`,
       '',
       '✧ Kategori:',
       ...categories.map((category) => `   • ${CATEGORY_TITLES[category] || category.toUpperCase()}`),
-      '',
-      'Ketuk link di atas untuk chat owner langsung.'
     ].join('\n');
 
     let sent = null;
