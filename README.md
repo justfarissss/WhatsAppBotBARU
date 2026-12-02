@@ -2,7 +2,7 @@
 
 Bot WhatsApp berbasis [Baileys](https://github.com/WhiskeySockets/Baileys) (JavaScript biasa, tanpa TypeScript).
 Tema: **CLOVE SYSTEM**. Nama command utama bahasa Inggris, dengan alias bahasa Indonesia.
-Fitur utama: sticker / sticker suara / sticker ke video, download YouTube + TikTok/Instagram/Facebook, HD foto, hapus background, pencarian Pinterest & anime, game dengan uang, ekonomi token, XP & level, achievement, admin grup, info bot, request/report ke owner, dan database lokal atau Firebase.
+Fitur utama: sticker / sticker suara / sticker ke video, download YouTube + TikTok/Instagram/Facebook, HD foto, pencarian Pinterest & anime, game dengan uang, ekonomi token, XP & level, achievement, admin grup, info bot, request/report ke owner, dan database lokal atau Firebase.
 
 ---
 
@@ -27,7 +27,7 @@ Fitur utama: sticker / sticker suara / sticker ke video, download YouTube + TikT
 
 - **Sticker**: gambar → sticker, video/GIF → sticker animasi, mode crop, sticker → gambar, **sticker suara** (durasi penuh), dan `tovideo` (sticker/GIF → video, audio ikut bila ada).
 - **Download**: MP3/MP4 YouTube lewat yt-dlp, plus TikTok, Instagram, dan Facebook.
-- **Image**: `hd` (perbesar + pertajam foto) dan `removebg` (hapus background via API remove.bg).
+- **Image**: `hd` (perbesar + pertajam foto via ffmpeg).
 - **Search**: `pinterest` dan `anime` (Jikan API).
 - **Akun**: `.daftar` (dapat 50 token), `.daily` untuk claim token & uang harian, profil dengan nama, nomor, level, XP, token, uang, dan achievement. Hanya game, download, dan sticker yang memotong 1 token; command lain gratis.
 - **XP & level**: hanya didapat dari chat nyata di grup (DM tidak ada XP). User yang spam tidak mendapat XP sama sekali.
@@ -114,8 +114,6 @@ Setelah tersambung, coba di chat pribadi bot:
 | `COMPANION_CLASS` | `web` | `android` = companion HP (satu-satunya jalur view-once; perlu pairing ulang) |
 | `OWNER_CONTACT_NAME` | `Owner Clove Bot` | Nama kontak owner di `.infobot` |
 | `OWNER_CONTACT_NUMBER` | `OWNER_NUMBERS` | Nomor kontak owner yang dikirim `.infobot` |
-| `REMOVEBG_API_KEY` | _(kosong)_ | API key remove.bg (legacy) untuk `.removebg` |
-| `LEONARDO_API_KEY` | _(kosong)_ | API key Leonardo.AI (migrasi resmi remove.bg sejak 1 Des 2026). Diproiritaskan jika diisi |
 | `PREFIX` | `.` | Awalan command |
 | `OWNER_NUMBERS` | _(kosong)_ | Nomor owner, pisahkan dengan koma. Akun bot sendiri juga dianggap owner |
 | `PAIRING_NUMBER` | _(kosong)_ | Isi nomor (62…) untuk login dengan kode pairing, bukan QR |
@@ -164,7 +162,6 @@ Prefix default `.`. Nama command utama **bahasa Inggris**, tapi hampir semuanya 
 | `stickermenu` | menusticker | Menu sticker | 3s |
 | `downloadmenu` | menudownload | Menu download | 3s |
 | `economymenu` | menuekonomi, ekonomimenu | Menu ekonomi | 3s |
-| `imagemenu` | menugambar | Menu image | 3s |
 | `searchmenu` | menusearch | Menu pencarian | 3s |
 | `othermenu` | menuother, menulain | Menu lainnya | 3s |
 | `register` | daftar, reg | Daftar akun, dapat 50 token | 3s |
@@ -219,7 +216,6 @@ Prefix default `.`. Nama command utama **bahasa Inggris**, tapi hampir semuanya 
 | `tovideo` | stvtovid | Sticker/GIF → video (audio ikut bila ada) | 5s |
 | `toimg` | toimage, gambar | Sticker → gambar | 0s |
 | `hd` | upscale, hdfoto | Perbesar + pertajam foto | 5s |
-| `removebg` | hapusbg | Hapus background (butuh `REMOVEBG_API_KEY`) | 5s |
 
 **Search**
 
